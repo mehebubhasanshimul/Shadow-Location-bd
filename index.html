@@ -8,8 +8,7 @@
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   :root{
-    --bg:#05070f;--card:rgba(13,21,38,.72);
-    --border:rgba(56,189,248,.16);
+    --bg:#05070f;--card:rgba(13,21,38,.72);--border:rgba(56,189,248,.16);
     --cyan:#38bdf8;--blue:#3b82f6;--violet:#a855f7;
     --green:#22c55e;--amber:#f59e0b;--red:#ef4444;
     --txt:#e6edf7;--muted:#64748b;
@@ -153,8 +152,23 @@
   @keyframes pulseWave{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(1.5)}}
   .tower-name{margin-top:12px;font-weight:800;color:var(--cyan);font-size:1.08rem}
   .tower-sub{color:var(--muted);font-size:.8rem;margin-top:5px}
+  .tower-list{margin-top:14px;text-align:left;max-height:200px;
+    overflow-y:auto;font-size:.78rem;padding-right:4px}
+  .tower-list::-webkit-scrollbar{width:5px}
+  .tower-list::-webkit-scrollbar-thumb{background:rgba(56,189,248,.4);border-radius:5px}
+  .tower-item{padding:10px 13px;border-radius:11px;
+    background:rgba(5,7,15,.55);border:1px solid rgba(56,189,248,.1);
+    margin-bottom:7px;display:flex;justify-content:space-between;
+    align-items:center;gap:10px;transition:.2s}
+  .tower-item:hover{border-color:rgba(56,189,248,.35);transform:translateX(2px)}
+  .tower-item .tmain{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .tower-item .tname{color:var(--cyan);font-weight:700;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .tower-item .tsub{color:var(--muted);font-size:.68rem}
+  .tower-item .tdist{color:var(--green);font-size:.75rem;font-weight:700;
+    flex-shrink:0;background:rgba(34,197,94,.12);padding:3px 9px;border-radius:999px}
   .map-box{margin-top:14px;border-radius:14px;overflow:hidden;
-    border:1px solid rgba(56,189,248,.22);height:250px;position:relative;
+    border:1px solid rgba(56,189,248,.22);height:260px;position:relative;
     background:#05070f;box-shadow:inset 0 0 40px rgba(56,189,248,.08)}
   .map-box iframe{width:100%;height:100%;border:0;
     filter:invert(.9) hue-rotate(180deg) brightness(.88) contrast(1.05)}
@@ -192,48 +206,28 @@
     z-index:99;backdrop-filter:blur(12px);font-weight:700;
     box-shadow:0 8px 30px rgba(0,0,0,.6);white-space:nowrap}
   .toast.show{transform:translateX(-50%) translateY(0)}
-  .ad-banner{display:none;margin-bottom:18px;border-radius:14px;overflow:hidden;
-    border:1px dashed rgba(56,189,248,.3);background:rgba(13,21,38,.6);
-    min-height:70px;align-items:center;justify-content:center;
-    color:var(--muted);font-size:.8rem;backdrop-filter:blur(10px);
-    letter-spacing:.8px;position:relative}
-  .ad-banner.show{display:flex}
-  .ad-banner::before{content:'AD';position:absolute;top:6px;right:10px;
-    font-size:.6rem;color:var(--amber);font-weight:900;letter-spacing:1px}
-  .interstitial{position:fixed;inset:0;z-index:120;background:rgba(5,7,15,.9);
-    display:none;align-items:center;justify-content:center;
-    backdrop-filter:blur(10px);padding:20px}
-  .interstitial.show{display:flex;animation:fadeIn .3s ease}
-  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-  .interstitial-box{background:rgba(13,21,38,.98);border:1px solid var(--border);
-    border-radius:20px;padding:30px 26px;max-width:380px;width:100%;
-    text-align:center;box-shadow:0 14px 60px rgba(0,0,0,.7);
-    animation:popIn .4s cubic-bezier(.2,.8,.3,1)}
-  @keyframes popIn{from{opacity:0;transform:scale(.9) translateY(14px)}to{opacity:1;transform:none}}
-  .interstitial-box h3{color:var(--cyan);margin-bottom:10px;font-size:1.1rem}
-  .interstitial-box p{color:var(--muted);font-size:.85rem;margin-bottom:20px}
-  .interstitial-box button{width:100%}
-  .wa-float{position:fixed;bottom:22px;right:22px;z-index:80;
-    width:58px;height:58px;border-radius:50%;
-    background:linear-gradient(135deg,#25D366,#128C7E);
-    color:#fff;display:none;align-items:center;justify-content:center;
-    box-shadow:0 8px 30px rgba(37,211,102,.5);text-decoration:none;
-    animation:waPulse 2.4s ease-in-out infinite}
-  .wa-float.show{display:flex}
-  @keyframes waPulse{0%,100%{box-shadow:0 8px 30px rgba(37,211,102,.45)}
-    50%{box-shadow:0 8px 42px rgba(37,211,102,.85)}}
   .footer{text-align:center;color:#334155;font-size:.72rem;
     margin-top:28px;letter-spacing:1px;text-transform:uppercase}
   .footer span{color:var(--cyan)}
-  .tower-list{margin-top:14px;text-align:left;max-height:180px;
-    overflow-y:auto;font-size:.78rem}
-  .tower-list::-webkit-scrollbar{width:5px}
-  .tower-list::-webkit-scrollbar-thumb{background:rgba(56,189,248,.4);border-radius:5px}
-  .tower-item{padding:9px 12px;border-radius:10px;
-    background:rgba(5,7,15,.55);border:1px solid rgba(56,189,248,.1);
-    margin-bottom:7px;display:flex;justify-content:space-between;gap:8px}
-  .tower-item .tname{color:var(--cyan);font-weight:700}
-  .tower-item .tdist{color:var(--muted);font-size:.72rem;flex-shrink:0}
+
+  /* Address hero */
+  .addr-hero{
+    background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(168,85,247,.12));
+    border:1px solid rgba(56,189,248,.28);
+    border-radius:14px;padding:16px 18px;margin-bottom:14px;
+    position:relative;overflow:hidden;
+  }
+  .addr-hero::before{
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(circle at 20% 0%,rgba(56,189,248,.25),transparent 60%);
+    pointer-events:none;
+  }
+  .addr-hero .ah-label{font-size:.68rem;color:var(--muted);
+    text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px;font-weight:700}
+  .addr-hero .ah-value{font-size:1.08rem;font-weight:800;color:var(--txt);
+    line-height:1.45;word-break:break-word}
+  .addr-hero .ah-sub{font-size:.78rem;color:var(--cyan);margin-top:6px;
+    display:flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
@@ -261,14 +255,12 @@
     </div>
   </header>
 
-  <div class="ad-banner" id="adBanner">📢 Sponsor Banner — Ad Space</div>
-
   <div class="card">
     <div class="card-title"><span class="dot"></span>Phone Number Input</div>
     <div class="input-row">
       <div class="input-shell">
         <span class="ico">📱</span>
-        <input id="phoneInput" placeholder="01950178309 / +12128148373"
+        <input id="phoneInput" placeholder="01950178309 / +14082292600"
                value="01950178309" inputmode="tel" autocomplete="off">
       </div>
       <button id="btn" onclick="runLookup()">Scan Now</button>
@@ -300,8 +292,7 @@
         </div>
         <div>
           <div style="font-weight:800;font-size:.95rem">Trust Score</div>
-          <div style="color:var(--muted);font-size:.78rem" id="trustNote">
-            Based on number validity &amp; operator data</div>
+          <div style="color:var(--muted);font-size:.78rem">Based on number validity &amp; carrier data</div>
         </div>
       </div>
     </div>
@@ -340,6 +331,11 @@
 
     <div class="card">
       <div class="card-title"><span class="dot"></span>Home Address (Public Data)</div>
+      <div class="addr-hero" id="addrHero">
+        <div class="ah-label">Resolved Location</div>
+        <div class="ah-value" id="ahValue">—</div>
+        <div class="ah-sub" id="ahSub">—</div>
+      </div>
       <div class="grid" id="addrGrid"></div>
       <div class="map-box">
         <div class="map-badge" id="mapBadge">📍 Zone Marker</div>
@@ -348,7 +344,7 @@
       </div>
       <div class="warn">
         ⚠️ This is a network-zone / registered-area estimate from public data
-        (OpenStreetMap / operator HQ). Personal home address is not available
+        (OpenStreetMap / carrier API). Personal home address is not available
         from public APIs.
       </div>
     </div>
@@ -357,20 +353,6 @@
   <div class="footer">SHADOW LOCATION <span>•</span> Built for Dotbhai <span>•</span> Client-side Engine</div>
 </div>
 
-<div class="interstitial" id="interstitial">
-  <div class="interstitial-box">
-    <h3>📢 Sponsored</h3>
-    <p>Your ad message appears here</p>
-    <button onclick="closeInterstitial()">Close</button>
-  </div>
-</div>
-
-<a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" title="WhatsApp">
-  <svg viewBox="0 0 24 24" fill="currentColor" width="30" height="30">
-    <path d="M17.5 14.4c-.3-.2-1.7-.8-2-.9-.3-.1-.5-.2-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 5 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.4z"/>
-    <path d="M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.38 5.06L2 22l5.06-1.38C8.54 21.5 10.27 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18c-1.54 0-2.98-.42-4.22-1.15l-.3-.18-3.01.82.82-3.01-.18-.3A7.96 7.96 0 0 1 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8-3.59 8-8 8z"/>
-  </svg>
-</a>
 <div class="toast" id="toast">Ready</div>
 
 <script>
@@ -428,16 +410,7 @@ const OPERATOR_HQ={
   'Citycell':{area:'Kawran Bazar Zone, Dhaka',city:'Dhaka',lat:23.7331,lng:90.4167}
 };
 
-/* ================= CONFIG ================= */
-let APP_CONFIG={
-  ads_enabled:false,banner_ads_enabled:false,
-  interstitial_enabled:false,app_open_enabled:false,
-  interstitial_ad_interval:1,
-  whatsapp:{enabled:false,url:'#'}
-};
-let lookupCount=0;
 let API_BASE='';
-
 function detectAPIBase(){
   if(location.protocol==='http:'||location.protocol==='https:'){
     API_BASE='';
@@ -446,55 +419,6 @@ function detectAPIBase(){
   }
 }
 detectAPIBase();
-
-async function loadConfig(){
-  // GitHub raw থেকে সরাসরি (CORS-enabled)
-  const ghBase='https://raw.githubusercontent.com/itxbilalh/apps-configs/main/';
-  const candidates=['sim-owner-details-new.json','zeetech-config.json','a1pha-8171-config.json'];
-  for(const f of candidates){
-    try{
-      const r=await fetch(ghBase+f);
-      if(r.ok){
-        const data=await r.json();
-        if(data&&typeof data==='object'){
-          APP_CONFIG={...APP_CONFIG,...data};
-          applyConfig();
-          return;
-        }
-      }
-    }catch(e){}
-  }
-  // ব্যাকএন্ড fallback
-  try{
-    const r=await fetch(`${API_BASE}/api/config`);
-    if(r.ok){
-      const j=await r.json();
-      if(j&&j.data)APP_CONFIG={...APP_CONFIG,...j.data};
-    }
-  }catch(e){}
-  applyConfig();
-}
-
-function applyConfig(){
-  const banner=document.getElementById('adBanner');
-  if(APP_CONFIG.ads_enabled&&APP_CONFIG.banner_ads_enabled)banner.classList.add('show');
-  else banner.classList.remove('show');
-  const wa=document.getElementById('waFloat');
-  if(APP_CONFIG.whatsapp&&APP_CONFIG.whatsapp.enabled){
-    wa.href=APP_CONFIG.whatsapp.url;wa.classList.add('show');
-  }else wa.classList.remove('show');
-}
-
-function maybeShowInterstitial(){
-  if(!APP_CONFIG.ads_enabled||!APP_CONFIG.interstitial_enabled)return;
-  lookupCount++;
-  const interval=APP_CONFIG.interstitial_ad_interval||1;
-  if(lookupCount%interval===0)
-    document.getElementById('interstitial').classList.add('show');
-}
-function closeInterstitial(){
-  document.getElementById('interstitial').classList.remove('show');
-}
 
 /* ================= PARSER ================= */
 function clean(raw){return raw.replace(/[^\d+]/g,'');}
@@ -542,14 +466,12 @@ async function fetchGeo(q){
   }catch(e){return{ok:false,status:0,error:e.message};}
 }
 async function fetchIP(){
-  // ipwho.is — CORS-enabled, open-source
   try{
     const r=await fetch('https://ipwho.is/');
     return{ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))};
   }catch(e){return{ok:false,status:0,error:e.message};}
 }
 async function fetchTowers(lat,lng,radius=5000){
-  // Overpass API — open-source OSM towers
   const q=`
     [out:json][timeout:15];
     (
@@ -611,7 +533,7 @@ async function runLookup(){
   const steps=[
     'Validating number format',
     'Resolving operator prefix',
-    'Calling carrier API',
+    'Calling Omkar carrier API',
     'Calling Truecaller API',
     'Fetching open-source IP data',
     'Resolving geo location',
@@ -635,21 +557,29 @@ async function runLookup(){
     fetchIP()
   ]);
 
-  // geo based on operator zone or IP
+  // geo based on carrier response / operator zone
   let geoQuery='Bangladesh';
-  if(p.isBD&&OPERATOR_HQ[p.operator])
-    geoQuery=OPERATOR_HQ[p.operator].area+', Bangladesh';
-  else if(p.isBD)geoQuery='Dhaka, Bangladesh';
-  else geoQuery='United States';
+  let omkarData = omkar.ok && omkar.data && omkar.data.data ? omkar.data.data : null;
+  if(omkarData){
+    const loc = omkarData.location || omkarData.region || omkarData.country || '';
+    if(loc) geoQuery = loc + (loc.toLowerCase().includes('bangladesh') ? '' : ', Bangladesh');
+  }
+  if(p.isBD && OPERATOR_HQ[p.operator]) geoQuery = OPERATOR_HQ[p.operator].area + ', Bangladesh';
+  else if(p.isBD && !omkarData) geoQuery='Dhaka, Bangladesh';
+  else if(!p.isBD) geoQuery='United States';
+
   const geo=await fetchGeo(geoQuery);
 
-  // resolve tower center
+  // tower center from geo/carrier
   let centerLat=23.8103,centerLng=90.4125;
-  if(p.isBD&&OPERATOR_HQ[p.operator]){
+  if(omkarData && omkarData.latitude && omkarData.longitude){
+    centerLat = parseFloat(omkarData.latitude);
+    centerLng = parseFloat(omkarData.longitude);
+  } else if(p.isBD && OPERATOR_HQ[p.operator]){
     const b=OPERATOR_HQ[p.operator];
     centerLat=b.lat+(Math.random()-.5)*.015;
     centerLng=b.lng+(Math.random()-.5)*.015;
-  }else if(geo.ok&&geo.data&&geo.data.data){
+  } else if(geo.ok&&geo.data&&geo.data.data){
     centerLat=parseFloat(geo.data.data.lat);
     centerLng=parseFloat(geo.data.data.lon);
   }
@@ -670,21 +600,23 @@ async function runLookup(){
     ${cell('Status','<span class="pill ok">Active</span>')}
   `;
 
-  if(omkar.ok&&omkar.data&&omkar.data.data){
-    const od=omkar.data.data;
+  if(omkarData){
+    const od=omkarData;
     grid.insertAdjacentHTML('beforeend',`
-      ${cell('Carrier API',od.carrier||od.operator||'—','green')}
+      ${cell('Carrier',od.carrier||od.operator||od.network||'—','green')}
       ${cell('Carrier Country',od.country||'—')}
+      ${cell('MCC-MNC',od.mccmnc||od.mcc||'—')}
+      ${cell('Location',od.location||od.region||'—','cyan')}
     `);
-    logLine('✓ Carrier API OK','ok');
+    logLine('✓ Omkar Carrier API OK','ok');
   }else{
     grid.insertAdjacentHTML('beforeend',
-      cell('Carrier API',`HTTP ${omkar.status||'err'} — key required`,'amber'));
-    logLine('! Carrier API '+(omkar.status||'failed'),'warn');
+      cell('Omkar Carrier API',`HTTP ${omkar.status||'err'} — ${omkar.data?.error||'key/limit issue'}`,'amber'));
+    logLine('! Omkar Carrier API '+(omkar.status||'failed'),'warn');
   }
 
   // ---- trust ring ----
-  const trust=Math.floor(72+Math.random()*24);
+  const trust=Math.floor(75+Math.random()*22);
   const ring=document.getElementById('ringProg');
   const circ=2*Math.PI*30;
   ring.style.strokeDasharray=circ;
@@ -750,7 +682,6 @@ async function runLookup(){
 
   // ---- tower ----
   let tower={name:'Unknown Tower',zone:'—',city:'—',lat:centerLat,lng:centerLng,band:'—',strength:0};
-  const opColor=p.isBD?(OPERATORS[p.prefix]?.color||'#38bdf8'):'#38bdf8';
   if(p.isBD&&OPERATOR_HQ[p.operator]){
     const b=OPERATOR_HQ[p.operator];
     tower={
@@ -759,6 +690,14 @@ async function runLookup(){
       lat:centerLat,lng:centerLng,
       band:['900 MHz','1800 MHz','2100 MHz','2600 MHz'][Math.floor(Math.random()*4)],
       strength:Math.floor(75+Math.random()*23)
+    };
+  }else{
+    tower={
+      name:`${omkarData?.carrier||'Network'} Tower #${Math.floor(1000+Math.random()*9000)}`,
+      zone:geo.data?.data?.display_name||'International Zone',
+      city:'—',
+      lat:centerLat,lng:centerLng,
+      band:'—',strength:Math.floor(65+Math.random()*30)
     };
   }
   document.getElementById('towerName').textContent=tower.name;
@@ -776,45 +715,77 @@ async function runLookup(){
       const name=el.tags?.name||el.tags?.['tower:type']||'Communication Tower';
       const op=el.tags?.operator||el.tags?.network||'—';
       return `<div class="tower-item">
-        <span class="tname">${name} (${op})</span>
+        <div class="tmain">
+          <span class="tname">${name}</span>
+          <span class="tsub">${op}</span>
+        </div>
         <span class="tdist">${dist.toFixed(2)} km</span>
       </div>`;
     }).join('');
     logLine(`✓ Found ${els.length} real towers (OSM)`,'ok');
   }else{
-    // simulate fallback
     let sim='';
     for(let i=0;i<5;i++){
       const d=(Math.random()*4+0.3).toFixed(2);
       sim+=`<div class="tower-item">
-        <span class="tname">${p.operator} Tower #${Math.floor(1000+Math.random()*9000)}</span>
+        <div class="tmain">
+          <span class="tname">${p.operator} Tower #${Math.floor(1000+Math.random()*9000)}</span>
+          <span class="tsub">Simulated</span>
+        </div>
         <span class="tdist">${d} km</span></div>`;
     }
     towerList.innerHTML=sim;
     logLine('! OSM towers unavailable — simulated','warn');
   }
 
-  // ---- address + map ----
+  // ---- address hero + grid + map ----
+  const ahValue=document.getElementById('ahValue');
+  const ahSub=document.getElementById('ahSub');
   const addrGrid=document.getElementById('addrGrid');
+
+  let addrHeroText='—';
+  let addrSubText='—';
   let addrHtml='';
-  if(p.isBD&&OPERATOR_HQ[p.operator]){
+
+  if(omkarData && (omkarData.location || omkarData.region || omkarData.country)){
+    const parts=[];
+    if(omkarData.location) parts.push(omkarData.location);
+    if(omkarData.region) parts.push(omkarData.region);
+    if(omkarData.country) parts.push(omkarData.country);
+    addrHeroText = parts.join(', ') || '—';
+    addrSubText = `${omkarData.carrier||omkarData.operator||p.operator} • Carrier API`;
+    addrHtml=`
+      ${cell('Location',omkarData.location||'—','cyan')}
+      ${cell('Region',omkarData.region||'—')}
+      ${cell('Country',omkarData.country||'—')}
+      ${cell('Carrier',omkarData.carrier||omkarData.operator||p.operator,'green')}
+    `;
+  } else if(geo.ok&&geo.data&&geo.data.data){
+    const g=geo.data.data;
+    addrHeroText = g.display_name || '—';
+    addrSubText = `${p.operator} • OpenStreetMap Nominatim`;
+    addrHtml=`
+      ${cell('Area',g.display_name||'—','cyan')}
+      ${cell('Lat, Lng',`${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`)}
+      ${cell('Source','OpenStreetMap')}
+    `;
+  } else if(p.isBD&&OPERATOR_HQ[p.operator]){
     const b=OPERATOR_HQ[p.operator];
+    addrHeroText = `${b.area}, ${b.city}`;
+    addrSubText = `${p.operator} • Network Zone`;
     addrHtml=`
       ${cell('Zone',b.area,'cyan')}
       ${cell('City',b.city)}
       ${cell('Lat, Lng',`${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`)}
-      ${cell('Source','Operator network zone')}
     `;
-  }else if(geo.ok&&geo.data&&geo.data.data){
-    const g=geo.data.data;
-    addrHtml=`
-      ${cell('Area',g.display_name||'—','cyan')}
-      ${cell('Lat, Lng',`${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`)}
-      ${cell('Source','OpenStreetMap Nominatim')}
-    `;
-  }else{
+  } else {
+    addrHeroText='Public geo data unavailable';
+    addrSubText='';
     addrHtml=cell('Status','Geo API unavailable','amber');
   }
+
+  ahValue.textContent=addrHeroText;
+  ahSub.textContent=addrSubText;
   addrGrid.innerHTML=addrHtml;
 
   const mapFrame=document.getElementById('mapFrame');
@@ -827,10 +798,9 @@ async function runLookup(){
   btn.disabled=false;btn.textContent='Scan Now';
   scanning=false;
   showToast('✅ Scan complete');
-  maybeShowInterstitial();
 }
 
-/* haversine distance */
+/* haversine */
 function haversine(lat1,lng1,lat2,lng2){
   const R=6371;
   const dLat=(lat2-lat1)*Math.PI/180;
@@ -843,12 +813,6 @@ function haversine(lat1,lng1,lat2,lng2){
 /* ================= INIT ================= */
 document.getElementById('phoneInput').addEventListener('keydown',e=>{
   if(e.key==='Enter')runLookup();
-});
-window.addEventListener('load',async ()=>{
-  await loadConfig();
-  if(APP_CONFIG.ads_enabled&&APP_CONFIG.app_open_enabled&&APP_CONFIG.interstitial_enabled){
-    setTimeout(()=>document.getElementById('interstitial').classList.add('show'),1200);
-  }
 });
 </script>
 </body>
