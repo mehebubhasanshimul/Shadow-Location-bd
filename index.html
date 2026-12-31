@@ -305,6 +305,14 @@
   .result-tools button{padding:10px 15px;font-size:.72rem}
   .result-tools .secondary{background:rgba(8,24,16,.9);border:1px solid var(--border);
     color:var(--cyan);box-shadow:none}
+  .raw{margin-top:14px;border:1px solid rgba(101,255,179,.16);
+    border-radius:10px;background:rgba(2,10,6,.6);overflow:hidden}
+  .raw summary{cursor:pointer;padding:10px 14px;font-size:.72rem;
+    color:var(--muted);letter-spacing:.5px;user-select:none}
+  .raw summary:hover{color:var(--cyan)}
+  .raw pre{margin:0;padding:12px 14px;font-size:.72rem;line-height:1.55;
+    color:#c8f5dc;overflow-x:auto;max-height:280px;overflow-y:auto;
+    background:rgba(0,0,0,.35);border-top:1px solid rgba(101,255,179,.1)}
   @media(max-width:560px){
     .wrap{padding:18px 12px 48px}
     .logo{font-size:1.45rem;letter-spacing:3px}
@@ -455,9 +463,9 @@
         <div class="map-pin">📍</div>
       </div>
       <div class="warn">
-        ⚠️ একটি ফোন নাম্বার দিয়ে SIM মালিকের ব্যক্তিগত বাসার ঠিকানা বা লাইভ লোকেশন জানা যায় না।
-        এই ম্যাপ শুধু পাবলিক জিওকোডিং আর ক্যারিয়ার-প্রিফিক্স ডেটা থেকে পাওয়া একটি আনুমানিক এলাকা —
-        এটি অপারেটরের জোন হতে পারে, SIM ব্যবহারকারীর অবস্থান নয়।
+        ⚠️ এই টুল Truecaller প্রোভাইডার যা রিটার্ন করে তা-ই দেখায়। কোনো নাম্বারের মালিকের
+        ব্যক্তিগত তথ্য থাকলে সেটা সরাসরি দেখাবে। ম্যাপের লোকেশন শুধু আনুমানিক এলাকা —
+        লাইভ লোকেশন নয়।
       </div>
     </div>
   </div>
@@ -642,6 +650,17 @@ function logLine(text,type=''){
   box.appendChild(d);
   while(box.children.length>4)box.removeChild(box.firstChild);
 }
+function rawPanel(title,obj){
+  if(obj===undefined||obj===null)return '';
+  let text;
+  try{text=JSON.stringify(obj,null,2);}
+  catch{text=String(obj);}
+  const esc=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return `<details class="raw">
+    <summary>🔍 Raw API Response — ${title}</summary>
+    <pre>${esc}</pre>
+  </details>`;
+}
 
 /* ================= MAIN ================= */
 let scanning=false;
@@ -798,7 +817,7 @@ async function runLookup(){
   locFootName.textContent = thana !== 'N/A' ? thana : (district !== 'N/A' ? district : 'এলাকা');
   locFootDesc.textContent = fullAddress || 'এই নাম্বারের জন্য কোনো এলাকা-স্তরের পাবলিক ডেটা পাওয়া যায়নি।';
 
-  /* ---- Core grid ---- */
+  /* ---- Core grid + raw ---- */
   const grid=document.getElementById('infoGrid');
   grid.innerHTML=`
     ${cell('নাম্বার',p.national,'cyan')}
@@ -821,6 +840,7 @@ async function runLookup(){
       cell('Omkar Carrier API',`HTTP ${omkar.status||'err'} — ${omkar.data?.error||'key/limit'}`,'amber'));
     logLine('! Omkar Carrier API ব্যর্থ','warn');
   }
+  grid.insertAdjacentHTML('afterend', rawPanel('Omkar Carrier', omkar.data?.raw));
 
   /* ---- Ring ---- */
   const respondedSources=[omkar.ok,ip.ok,geo.ok,rev.ok,towers.ok].filter(Boolean).length;
@@ -853,14 +873,18 @@ async function runLookup(){
       ${cell('🌍 দেশ',d.country||'—')}
       ${cell('🚫 স্প্যাম স্কোর',d.spam!=null?d.spam:'—','red')}
       ${cell('🏷 ট্যাগ',tags)}
-      ${cell('প্রাইভেসি','ব্যক্তিগত পরিচয় ও ঠিকানা সংগ্রহ করা হয় না','amber')}
+      ${cell('👤 নাম',d.name||'—')}
+      ${cell('🏠 ঠিকানা',typeof d.address==='string'?d.address:(d.address?JSON.stringify(d.address):'—'))}
+      ${cell('📧 ইমেইল',Array.isArray(d.email)?d.email.join(', '):(d.email||'—'))}
+      ${cell('⭐ স্কোর',d.score!=null?d.score:'—')}
+      ${cell('প্রাইভেসি','Truecaller যা রিটার্ন করে সবটুকু দেখানো হচ্ছে (raw প্যানেল সহ)','amber')}
     `;
-    logLine('✓ ক্যারিয়ার মেটাডেটা পাওয়া গেছে','ok');
+    logLine('✓ Truecaller ডেটা পাওয়া গেছে','ok');
   } else if(tc.ok){
     tcStatus.innerHTML=pill('মালিকের ডেটা নেই','amber');
     tcHtml=`
       ${cell('স্ট্যাটাস','কোনো ক্যারিয়ার মেটাডেটা রিটার্ন হয়নি','amber')}
-      ${cell('প্রাইভেসি','ব্যক্তিগত পরিচয়, যোগাযোগের তথ্য ও বাসার ঠিকানা দেখানো হয় না','amber')}
+      ${cell('নোট','raw প্যানেলে API যা রিটার্ন করেছে তা দেখা যাবে','amber')}
     `;
     logLine('! প্রোভাইডার কোনো মেটাডেটা দেয়নি','warn');
   } else {
@@ -874,8 +898,9 @@ async function runLookup(){
     logLine('! Truecaller API ব্যর্থ','err');
   }
   tcGrid.innerHTML=tcHtml;
+  tcGrid.insertAdjacentHTML('afterend', rawPanel('Truecaller', tc.data?.raw));
 
-  /* ---- IP ---- */
+  /* ---- IP + raw ---- */
   const ipGrid=document.getElementById('ipGrid');
   if(ip.ok&&ip.data&&ip.data.data){
     const d=ip.data.data;
@@ -894,6 +919,7 @@ async function runLookup(){
     ipGrid.innerHTML=cell('স্ট্যাটাস','IP API উপলব্ধ নয়','amber');
     logLine('! IP API ব্যর্থ','warn');
   }
+  ipGrid.insertAdjacentHTML('afterend', rawPanel('IP Providers', ip.data?.raw));
 
   /* ---- Tower ---- */
   let tower={
@@ -908,15 +934,13 @@ async function runLookup(){
     `${tower.zone} • ${tower.band}${tower.strength ? ' • যাচাইকৃত সোর্স' : ' • সোর্স উপলব্ধ নয়'}`;
 
   const towerList=document.getElementById('towerList');
-  if(towers.ok&&towers.data&&towers.data.elements&&towers.data.elements.length){
-    const els=towers.data.elements.map(el=>{
+  if(towers.ok&&towers.data&&towers.data.data&&towers.data.data.elements&&towers.data.data.elements.length){
+    const els=towers.data.data.elements.map(el=>{
       const tLat=el.lat||el.center?.lat||centerLat;
       const tLng=el.lon||el.center?.lon||centerLng;
       return {...el, _distance:haversine(centerLat,centerLng,tLat,tLng)};
     }).sort((a,b)=>a._distance-b._distance).slice(0,8);
     towerList.innerHTML=els.map(el=>{
-      const tLat=el.lat||el.center?.lat||centerLat;
-      const tLng=el.lon||el.center?.lon||centerLng;
       const name=el.tags?.name||el.tags?.['tower:type']||'Communication Tower';
       const op=el.tags?.operator||el.tags?.network||'—';
       return `<div class="tower-item">
@@ -966,7 +990,7 @@ async function runLookup(){
     coordinateBasis:centerLat===null?'No public coordinates available':
       (p.isBD?'Operator-prefix area estimate':'Public geocoding result'),
     dataCoverage:trust,
-    mappedTowers:towers.ok&&Array.isArray(towers.data?.elements)?towers.data.elements.length:0,
+    mappedTowers:towers.ok&&towers.data?.data?.elements?towers.data.data.elements.length:0,
     sources:{
       carrier:omkar.ok?'available':'unavailable',
       ipGeolocation:ip.ok?'available':'unavailable',
