@@ -20,17 +20,38 @@ app.use(cors());
 app.use(express.json());
 app.disable('x-powered-by');
 
-function requireConfiguredKey(res, key, name) {
-  if (key) return true;
-  res.status(503).json({ ok: false, error: `${name} is not configured` });
-  return false;
-}
+const BD_CARRIER_PREFIXES = {
+  '013': 'Grameenphone', '017': 'Grameenphone',
+  '014': 'Banglalink', '019': 'Banglalink',
+  '015': 'Teletalk',
+  '016': 'Robi', '018': 'Robi',
+  '011': 'Citycell'
+};
 
 /* ---------------- 1. OMKAR CARRIER LOOKUP ---------------- */
 app.get('/api/carrier', async (req, res) => {
   const phone = req.query.phone;
   if (!phone) return res.status(400).json({ error: 'phone required' });
-  if (!requireConfiguredKey(res, CONFIG.OMKAR_KEY, 'OMKAR_API_KEY')) return;
+  const digits = String(phone).replace(/\D/g, '');
+  let prefix = '';
+  if (digits.startsWith('880') && digits.length >= 13) prefix = '0' + digits.slice(3, 5);
+  else if (digits.startsWith('01') && digits.length === 11) prefix = digits.slice(0, 3);
+  if (prefix && BD_CARRIER_PREFIXES[prefix]) {
+    return res.json({
+      ok: true,
+      status: 200,
+      source: 'Local Bangladesh prefix database',
+      data: { carrier: BD_CARRIER_PREFIXES[prefix], prefix, country: 'Bangladesh' }
+    });
+  }
+  if (!CONFIG.OMKAR_KEY) {
+    return res.status(503).json({
+      ok: false,
+      optional: true,
+      source: 'Omkar',
+      error: 'OMKAR_API_KEY is not configured'
+    });
+  }
 
   try {
     const url = `${CONFIG.OMKAR_URL}?phone=${encodeURIComponent(phone)}`;
@@ -49,7 +70,14 @@ app.get('/api/carrier', async (req, res) => {
 app.post('/api/truecaller', async (req, res) => {
   let { phone, countryCode = 'bd' } = req.body;
   if (!phone) return res.status(400).json({ error: 'phone required' });
-  if (!requireConfiguredKey(res, CONFIG.RAPIDAPI_KEY, 'RAPIDAPI_KEY')) return;
+  if (!CONFIG.RAPIDAPI_KEY) {
+    return res.status(503).json({
+      ok: false,
+      optional: true,
+      source: 'Truecaller via RapidAPI',
+      error: 'RAPIDAPI_KEY is not configured'
+    });
+  }
 
   let digits = String(phone).replace(/\D/g, '');
   if (countryCode === 'bd') {
@@ -124,43 +152,116 @@ function normalizeTruecaller(raw) {
 app.get('/api/geo', async (req, res) => {
   const q = req.query.q;
   if (!q) return res.status(400).json({ error: 'q required' });
-  try {
-    const r = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`,
-      { headers: { 'User-Agent': 'ShadowLocation/1.0' }, timeout: 6000 }
-    );
-    const data = await r.json();
-    res.json({ ok: true, data: data[0] || null });
-  } catch (e) {
-    res.status(502).json({ error: e.message });
+  const endpoints = [
+    `https://photon.komoot.io/api/?limit=1&q=${encodeURIComponent(q)}`,
+    `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`
+  ];
+  for (const endpoint of endpoints) {
+    try {
+      const r = await fetch(endpoint, {
+        headers: { 'User-Agent': 'ShadowLocation/1.0' },
+        timeout: 7000
+      });
+      if (!r.ok) continue;
+      const payload = await r.json();
+      if (endpoint.includes('photon')) {
+        const feature = payload.features?.[0];
+        if (feature) {
+          return res.json({
+            ok: true,
+            source: 'Photon / OpenStreetMap',
+            data: {
+              lat: String(feature.geometry.coordinates[1]),
+              lon: String(feature.geometry.coordinates[0]),
+              display_name: [feature.properties.name, feature.properties.city, feature.properties.state, feature.properties.country].filter(Boolean).join(', ')
+            }
+          });
+        }
+      } else if (payload[0]) {
+        return res.json({ ok: true, source: 'Nominatim / OpenStreetMap', data: payload[0] });
+      }
+    } catch (_) {}
   }
+  return res.status(502).json({ ok: false, error: 'Geocoding services are unavailable' });
 });
 
 /* ---------------- 4. REVERSE GEO (lat/lng → address) ---------------- */
 app.get('/api/reverse', async (req, res) => {
   const { lat, lng } = req.query;
   if (!lat || !lng) return res.status(400).json({ error: 'lat & lng required' });
-  try {
-    const r = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`,
-      { headers: { 'User-Agent': 'ShadowLocation/1.0' }, timeout: 6000 }
-    );
-    const data = await r.json();
-    res.json({ ok: true, data });
-  } catch (e) {
-    res.status(502).json({ error: e.message });
+  const endpoints = [
+    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`,
+    `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`
+  ];
+  for (const endpoint of endpoints) {
+    try {
+      const r = await fetch(endpoint, {
+        headers: { 'User-Agent': 'ShadowLocation/1.0' },
+        timeout: 7000
+      });
+      if (!r.ok) continue;
+      const data = await r.json();
+      if (endpoint.includes('bigdatacloud')) {
+        return res.json({
+          ok: true,
+          source: 'BigDataCloud',
+          data: {
+            display_name: [data.locality, data.city, data.principalSubdivision, data.countryName].filter(Boolean).join(', '),
+            address: {
+              suburb: data.locality || '',
+              city: data.city || '',
+              state_district: data.principalSubdivision || '',
+              state: data.principalSubdivision || '',
+              country: data.countryName || ''
+            }
+          }
+        });
+      }
+      return res.json({ ok: true, source: 'Nominatim / OpenStreetMap', data });
+    } catch (_) {}
   }
+  return res.status(502).json({ ok: false, error: 'Reverse geocoding services are unavailable' });
 });
 
 /* ---------------- 5. OPEN-SOURCE IP ---------------- */
 app.get('/api/ip', async (req, res) => {
-  try {
-    const r = await fetch('https://ipwho.is/', { timeout: 5000 });
-    const data = await r.json();
-    res.json({ ok: true, data });
-  } catch (e) {
-    res.status(502).json({ error: e.message });
+  const endpoints = [
+    'https://ipwho.is/',
+    'https://ipapi.co/json/',
+    'https://freeipapi.com/api/json'
+  ];
+  for (const endpoint of endpoints) {
+    try {
+      const r = await fetch(endpoint, { timeout: 6000 });
+      if (!r.ok) continue;
+      let data = await r.json();
+      if (endpoint.includes('ipapi.co')) {
+        data = {
+          ip: data.ip,
+          city: data.city,
+          region: data.region,
+          country: data.country_name,
+          latitude: data.latitude,
+          longitude: data.longitude,
+          timezone: { id: data.timezone },
+          connection: { isp: data.org, org: data.org, asn: data.asn }
+        };
+      } else if (endpoint.includes('freeipapi')) {
+        data = {
+          ip: data.ipAddress,
+          city: data.cityName,
+          region: data.regionName,
+          country: data.countryName,
+          latitude: data.latitude,
+          longitude: data.longitude,
+          timezone: { id: data.timeZone },
+          connection: {}
+        };
+      }
+      return res.json({ ok: true, source: endpoint, data });
+    } catch (_) {}
   }
+  return res.status(502).json({ ok: false, error: 'IP geolocation services are unavailable' });
 });
 
 /* ---------------- 6. OVERPASS TOWERS ---------------- */
@@ -207,6 +308,23 @@ app.get('/api/towers', async (req, res) => {
     }
   }
   return res.status(502).json({ ok: false, error: 'OpenStreetMap tower services are unavailable' });
+});
+
+/* ---------------- 7. API PROVIDER STATUS ---------------- */
+app.get('/api/providers', (req, res) => {
+  res.json({
+    ok: true,
+    providers: [
+      { name: 'Bangladesh prefix database', type: 'keyless', status: 'active' },
+      { name: 'Photon geocoding', type: 'keyless', status: 'active' },
+      { name: 'Nominatim / OpenStreetMap', type: 'keyless', status: 'active' },
+      { name: 'BigDataCloud reverse geocoding', type: 'keyless', status: 'active' },
+      { name: 'IP geolocation fallback chain', type: 'keyless', status: 'active' },
+      { name: 'Overpass / OpenStreetMap towers', type: 'keyless', status: 'active' },
+      { name: 'Omkar carrier lookup', type: 'optional key', status: CONFIG.OMKAR_KEY ? 'active' : 'key required' },
+      { name: 'Truecaller via RapidAPI', type: 'optional key', status: CONFIG.RAPIDAPI_KEY ? 'active' : 'key required' }
+    ]
+  });
 });
 
 /* ---------------- STATIC FRONTEND ---------------- */

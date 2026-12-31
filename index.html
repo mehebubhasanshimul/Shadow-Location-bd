@@ -351,6 +351,12 @@
       <div class="grid" id="ipGrid"></div>
     </div>
 
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>Active API Providers
+        <span class="pill ok" id="providerStatus" style="margin-left:auto">Loading</span></div>
+      <div class="grid" id="providerGrid"></div>
+    </div>
+
     <div class="card tower">
       <div class="card-title" style="justify-content:center">
         <span class="dot"></span>Nearest Power Tower / Network</div>
@@ -521,6 +527,26 @@ async function fetchTowers(lat,lng,radius=5000){
     return{ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))};
   }catch(e){return{ok:false,status:0,error:e.message};}
 }
+async function fetchProviders(){
+  try{
+    const r=await fetch(`${API_BASE}/api/providers`);
+    const response=await r.json().catch(()=>({}));
+    const grid=document.getElementById('providerGrid');
+    const status=document.getElementById('providerStatus');
+    if(!r.ok||!Array.isArray(response.providers)){
+      status.textContent='Unavailable';status.className='pill bad';return;
+    }
+    grid.innerHTML=response.providers.map(provider=>{
+      const type=provider.type==='keyless'?'No key required':'Optional key';
+      const cls=provider.status==='active'?'green':'amber';
+      return cell(provider.name,`${type} • ${provider.status}`,cls);
+    }).join('');
+    status.textContent=`${response.providers.length} providers`;
+  }catch(e){
+    const status=document.getElementById('providerStatus');
+    status.textContent='Unavailable';status.className='pill bad';
+  }
+}
 
 /* ================= HELPERS ================= */
 function cell(k,v,cls=''){
@@ -594,7 +620,9 @@ async function runLookup(){
     fetchIP()
   ]);
 
-  let omkarData = omkar.ok && omkar.data && omkar.data.data ? omkar.data.data : null;
+  let omkarData = omkar.ok && omkar.data
+    ? (omkar.data.data || omkar.data)
+    : null;
 
   // Geo query
   let geoQuery = 'Dhaka, Bangladesh';
@@ -758,10 +786,11 @@ async function runLookup(){
     logLine('! Truecaller: no owner data','warn');
   } else {
     const code=tc.status||'err';
-    tcStatus.innerHTML=pill('TC '+code,'bad');
+    const optional=tc.data?.optional;
+    tcStatus.innerHTML=pill(optional?'Optional key':'TC '+code,optional?'amber':'bad');
     tcHtml=`
-      ${cell('Status',`HTTP ${code} ${tc.error?'— '+tc.error:''}`,'red')}
-      ${cell('Note','Verify RapidAPI key / quota / proxy','amber')}
+      ${cell('Status',optional?'Keyless mode — premium owner lookup unavailable':`HTTP ${code}`,'amber')}
+      ${cell('Note',optional?'No API key is required for the rest of the scan':'Verify RapidAPI key / quota / proxy','amber')}
     `;
     logLine('! Truecaller API '+(code||'failed'),'err');
   }
@@ -863,6 +892,7 @@ function haversine(lat1,lng1,lat2,lng2){
 document.getElementById('phoneInput').addEventListener('keydown',e=>{
   if(e.key==='Enter')runLookup();
 });
+fetchProviders();
 </script>
 </body>
 </html>
