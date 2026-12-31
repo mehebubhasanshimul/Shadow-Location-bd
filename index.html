@@ -135,7 +135,6 @@
   .v.cyan{color:var(--cyan)}.v.green{color:var(--green)}
   .v.amber{color:var(--amber)}.v.violet{color:var(--violet)}.v.red{color:var(--red)}
 
-  /* ---- SCREENSHOT-STYLE LOCATION RESULT CARD ---- */
   .loc-card{
     background:rgba(5,7,15,.78);
     border:1px solid rgba(56,189,248,.25);
@@ -259,7 +258,8 @@
   .footer{text-align:center;color:#334155;font-size:.72rem;
     margin-top:28px;letter-spacing:1px;text-transform:uppercase}
   .footer span{color:var(--cyan)}
-  /* Console-inspired, high-contrast interface polish. */
+
+  /* Console theme */
   :root{
     --bg:#050a08;--card:rgba(8,18,14,.88);--border:rgba(42,255,153,.18);
     --cyan:#65ffb3;--blue:#00d98b;--violet:#a2ff00;
@@ -305,7 +305,6 @@
   .result-tools button{padding:10px 15px;font-size:.72rem}
   .result-tools .secondary{background:rgba(8,24,16,.9);border:1px solid var(--border);
     color:var(--cyan);box-shadow:none}
-  .section-kicker{color:var(--muted);font-size:.72rem;margin-top:8px;line-height:1.6}
   @media(max-width:560px){
     .wrap{padding:18px 12px 48px}
     .logo{font-size:1.45rem;letter-spacing:3px}
@@ -349,7 +348,7 @@
     <div class="input-row">
       <div class="input-shell">
         <span class="ico">📱</span>
-        <input id="phoneInput" placeholder="Enter a phone number"
+        <input id="phoneInput" placeholder="নাম্বার দিন"
                inputmode="tel" autocomplete="off">
       </div>
       <button id="btn" onclick="runLookup()">Scan Now</button>
@@ -376,7 +375,10 @@
 
     <div class="card">
       <div class="loc-card" id="locCard">
-        <div class="loc-title"><span class="pin">⌖</span>Approximate Public-Data Zone<span class="pill amber">NOT LIVE LOCATION</span></div>
+        <div class="loc-title">
+          <span class="pin">⌖</span>আনুমানিক পাবলিক-ডেটা এলাকা
+          <span class="pill amber">লাইভ লোকেশন নয়</span>
+        </div>
         <div id="locLines"></div>
         <div class="loc-foot" id="locFoot">
           <div class="fname" id="locFootName">—</div>
@@ -401,7 +403,7 @@
         </div>
         <div>
           <div style="font-weight:800;font-size:.95rem">Data Coverage</div>
-          <div style="color:var(--muted);font-size:.78rem">Share of public data sources that responded</div>
+          <div style="color:var(--muted);font-size:.78rem">পাবলিক সোর্সগুলোর মধ্যে কতটি সাড়া দিয়েছে</div>
         </div>
       </div>
     </div>
@@ -413,7 +415,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="dot"></span>This Browser's Public IP / Network Info</div>
+      <div class="card-title"><span class="dot"></span>এই ব্রাউজারের পাবলিক IP / নেটওয়ার্ক তথ্য</div>
       <div class="grid" id="ipGrid"></div>
     </div>
 
@@ -425,7 +427,7 @@
 
     <div class="card tower">
       <div class="card-title" style="justify-content:center">
-        <span class="dot"></span>Nearest Power Tower / Network</div>
+        <span class="dot"></span>নিকটতম পাওয়ার টাওয়ার / নেটওয়ার্ক</div>
       <svg class="tower-svg" viewBox="0 0 120 120">
         <circle class="wave" cx="60" cy="40" r="18" fill="none" stroke="#38bdf8" stroke-width="2"/>
         <circle class="wave" cx="60" cy="40" r="28" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
@@ -445,22 +447,22 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="dot"></span>Approximate Area Map (Public Data)</div>
+      <div class="card-title"><span class="dot"></span>আনুমানিক এলাকা ম্যাপ (পাবলিক ডেটা)</div>
       <div class="grid" id="addrGrid"></div>
       <div class="map-box">
-        <div class="map-badge" id="mapBadge">📍 Zone Marker</div>
+        <div class="map-badge" id="mapBadge">📍 এলাকা মার্কার</div>
         <iframe id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         <div class="map-pin">📍</div>
       </div>
       <div class="warn">
-        ⚠️ A phone number cannot reveal a SIM owner's private home address or live location.
-        This map is only a broad, approximate area derived from public geocoding and
-        carrier-prefix data; it may represent an operator zone, not the SIM user's location.
+        ⚠️ একটি ফোন নাম্বার দিয়ে SIM মালিকের ব্যক্তিগত বাসার ঠিকানা বা লাইভ লোকেশন জানা যায় না।
+        এই ম্যাপ শুধু পাবলিক জিওকোডিং আর ক্যারিয়ার-প্রিফিক্স ডেটা থেকে পাওয়া একটি আনুমানিক এলাকা —
+        এটি অপারেটরের জোন হতে পারে, SIM ব্যবহারকারীর অবস্থান নয়।
       </div>
     </div>
   </div>
 
-  <div class="footer">SHADOW LOCATION <span>•</span> Built for Dotbhai <span>•</span> Client-side Engine</div>
+  <div class="footer">SHADOW LOCATION <span>•</span> Dotbhai-এর জন্য বানানো <span>•</span> ক্লায়েন্ট-সাইড ইঞ্জিন</div>
 </div>
 
 <div class="toast" id="toast">Ready</div>
@@ -603,10 +605,10 @@ async function fetchProviders(){
       status.textContent='Unavailable';status.className='pill bad';return;
     }
     grid.innerHTML=response.providers.map(provider=>{
-      const type=provider.type==='keyless'?'Public / no key':'Optional key';
-      const status=provider.status==='active'?'Configured':'Key required';
+      const type=provider.type==='keyless'?'পাবলিক / কী লাগে না':'ঐচ্ছিক কী';
+      const st=provider.status==='active'?'কনফিগার করা আছে':'কী দরকার';
       const cls=provider.status==='active'?'green':'amber';
-      return cell(provider.name,`${type} • ${status}`,cls);
+      return cell(provider.name,`${type} • ${st}`,cls);
     }).join('');
     status.textContent=`${response.providers.length} providers`;
   }catch(e){
@@ -646,7 +648,7 @@ let scanning=false;
 let latestReport=null;
 
 function copySummary(){
-  if(!latestReport){showToast('Run a scan first');return;}
+  if(!latestReport){showToast('স্ক্যান চালান');return;}
   const coordinates=latestReport.coordinates
     ? `${latestReport.coordinates.lat}, ${latestReport.coordinates.lng}`
     : 'Not available';
@@ -667,7 +669,7 @@ function copySummary(){
 }
 
 function exportReport(){
-  if(!latestReport){showToast('Run a scan first');return;}
+  if(!latestReport){showToast('স্ক্যান চালান');return;}
   const blob=new Blob([JSON.stringify(latestReport,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const link=document.createElement('a');
@@ -696,24 +698,30 @@ async function runLookup(){
   bar.style.animation='none';void bar.offsetWidth;bar.style.animation='';
 
   const steps=[
-    'Validating number format',
-    'Resolving operator prefix',
-    'Calling Omkar carrier API',
-    'Calling Truecaller API',
-    'Fetching open-source IP data',
-    'Resolving geo location',
-    'Finding nearby towers',
-    'Rendering results'
+    'নাম্বার ফরম্যাট যাচাই করা হচ্ছে',
+    'অপারেটর প্রিফিক্স রিজলভ করা হচ্ছে',
+    'ক্যারিয়ার API কল করা হচ্ছে',
+    'Truecaller API কল করা হচ্ছে',
+    'পাবলিক IP ডেটা আনা হচ্ছে',
+    'জিও লোকেশন রিজলভ করা হচ্ছে',
+    'কাছের টাওয়ার খোঁজা হচ্ছে',
+    'ফলাফল রেন্ডার করা হচ্ছে'
   ];
   let si=0;
+  let done=false;
   document.getElementById('scanText').textContent=steps[0];
   logLine('▶ '+steps[0]);
+
   const stepTimer=setInterval(()=>{
-    si++;
-    if(si>=steps.length){clearInterval(stepTimer);return;}
+    if(done)return;
+    si=Math.min(si+1,steps.length-1);
     document.getElementById('scanText').textContent=steps[si];
     logLine('▶ '+steps[si]);
   },380);
+
+  const slowTimer=setTimeout(()=>{
+    if(!done)logLine('… সার্ভার জাগছে, অপেক্ষা করুন','warn');
+  },8000);
 
   const [omkar,tc,ip]=await Promise.all([
     fetchOmkar(p.e164),
@@ -721,11 +729,14 @@ async function runLookup(){
     fetchIP()
   ]);
 
+  done=true;
+  clearInterval(stepTimer);
+  clearTimeout(slowTimer);
+
   let omkarData = omkar.ok && omkar.data
     ? (omkar.data.data || omkar.data)
     : null;
 
-  // Geo query
   let geoQuery = '';
   if(omkarData){
     const loc = omkarData.location || omkarData.region || omkarData.country || '';
@@ -735,7 +746,6 @@ async function runLookup(){
 
   const geo = geoQuery ? await fetchGeo(geoQuery) : {ok:false,status:0,data:null};
 
-  // Center lat/lng
   let centerLat=null, centerLng=null;
   if(p.isBD && OPERATOR_HQ[p.operator]){
     const b=OPERATOR_HQ[p.operator];
@@ -747,83 +757,72 @@ async function runLookup(){
     if(Number.isFinite(lat)&&Number.isFinite(lng)){centerLat=lat;centerLng=lng;}
   }
 
-  // Reverse geo for structured address
   const rev = centerLat!==null&&centerLng!==null
     ? await fetchReverse(centerLat, centerLng)
     : {ok:false,status:0,data:null};
 
-  // Towers
   const towers = centerLat!==null&&centerLng!==null
     ? await fetchTowers(centerLat, centerLng, 5000)
     : {ok:false,status:0,data:null};
 
-  clearInterval(stepTimer);
-  await new Promise(r=>setTimeout(r,300));
-
-  /* ---- Build screenshot-style Location Result ---- */
+  /* ---- Location result ---- */
   const locLinesEl = document.getElementById('locLines');
   const locFootName = document.getElementById('locFootName');
   const locFootDesc = document.getElementById('locFootDesc');
 
   let revAddr = rev.ok && rev.data && rev.data.data ? (rev.data.data.address || {}) : {};
-  // Keep geocoding output at broad area level; never display house-level details.
   let thana = revAddr.suburb || revAddr.neighbourhood || revAddr.village || revAddr.town ||
               omkarData?.location || omkarData?.region || 'N/A';
   let district = revAddr.city_district || revAddr.county || revAddr.city ||
                  revAddr.state_district || omkarData?.region || 'N/A';
   let fullAddress = [district, revAddr.country || omkarData?.country || (p.isBD?'Bangladesh':'')]
     .filter(Boolean).join(', ');
-  // Keep the displayed location at broad locality/district level.
-  let shortAddress = '';
-  if(thana && thana!=='N/A') shortAddress += thana.toUpperCase() + ' ';
-  if(district && district!=='N/A') shortAddress += district.toUpperCase() + ' ';
-  if(revAddr.state_district && revAddr.state_district!==district) shortAddress += revAddr.state_district.toUpperCase();
-  shortAddress = shortAddress.trim() || fullAddress;
 
-  // Status / verified
+  const parts = [thana, district, revAddr.state_district]
+    .filter(x => x && x !== 'N/A');
+  let shortAddress = parts.join(', ') || 'কোনো এলাকা ডেটা নেই';
+
   const hasPublicLocationData = !!(geo.ok || rev.ok);
-
-  // Map URL
   const mapLink = centerLat!==null ? `https://www.google.com/maps?q=${centerLat},${centerLng}` : '';
 
   locLinesEl.innerHTML = `
-    ${locLine('📱','Number', p.national,'')}
-    ${locLine('✅','Format', 'Valid number format', 'green')}
-    ${locLine('✔','Public source', hasPublicLocationData ? 'Area data found' : 'No area data', hasPublicLocationData?'green':'amber')}
-    ${locLine('🏠','Thana', thana)}
-    ${locLine('🏙','District', district)}
-    ${locLine('⌖','Approx. area', shortAddress)}
-    ${locLine('🗺','Map', mapLink?`<a href="${mapLink}" target="_blank" rel="noopener">View approximate area</a>`:'Unavailable')}
+    ${locLine('📱','নাম্বার', p.national,'')}
+    ${locLine('✅','ফরম্যাট', 'সঠিক নাম্বার ফরম্যাট', 'green')}
+    ${locLine('✔','পাবলিক সোর্স', hasPublicLocationData ? 'এলাকা ডেটা পাওয়া গেছে' : 'এলাকা ডেটা পাওয়া যায়নি', hasPublicLocationData?'green':'amber')}
+    ${locLine('🏠','থানা', thana)}
+    ${locLine('🏙','জেলা', district)}
+    ${locLine('⌖','আনুমানিক এলাকা', shortAddress)}
+    ${locLine('🗺','ম্যাপ', mapLink?`<a href="${mapLink}" target="_blank" rel="noopener">আনুমানিক এলাকা দেখুন</a>`:'উপলব্ধ নয়')}
   `;
 
-  locFootName.textContent = thana !== 'N/A' ? thana : (district !== 'N/A' ? district : 'Area');
-  locFootDesc.textContent = fullAddress || 'No area-level public data was available for this number.';
+  locFootName.textContent = thana !== 'N/A' ? thana : (district !== 'N/A' ? district : 'এলাকা');
+  locFootDesc.textContent = fullAddress || 'এই নাম্বারের জন্য কোনো এলাকা-স্তরের পাবলিক ডেটা পাওয়া যায়নি।';
 
   /* ---- Core grid ---- */
   const grid=document.getElementById('infoGrid');
   grid.innerHTML=`
-    ${cell('Number',p.national,'cyan')}
+    ${cell('নাম্বার',p.national,'cyan')}
     ${cell('E.164',p.e164)}
-    ${cell('Operator',p.operator+' <span class="signal on"><i></i><i></i><i></i><i></i></span>',
+    ${cell('অপারেটর',p.operator+' <span class="signal on"><i></i><i></i><i></i><i></i></span>',
       p.isBD?'green':'amber')}
-    ${cell('Country Code',p.countryCode.toUpperCase())}
-    ${cell('Prefix',p.prefix+' ('+p.code+')')}
-    ${cell('Format','<span class="pill ok">Valid</span>')}
+    ${cell('দেশ কোড',p.countryCode.toUpperCase())}
+    ${cell('প্রিফিক্স',p.prefix+' ('+p.code+')')}
+    ${cell('ফরম্যাট','<span class="pill ok">সঠিক</span>')}
   `;
   if(omkarData){
     grid.insertAdjacentHTML('beforeend',`
-      ${cell('Carrier',omkarData.carrier||omkarData.operator||omkarData.network||'—','green')}
-      ${cell('Carrier Country',omkarData.country||'—')}
-      ${cell('Lookup source',omkar.data?.source||'Carrier lookup')}
+      ${cell('ক্যারিয়ার',omkarData.carrier||omkarData.operator||omkarData.network||'—','green')}
+      ${cell('ক্যারিয়ার দেশ',omkarData.country||'—')}
+      ${cell('লুকআপ সোর্স',omkar.data?.source||'Carrier lookup')}
     `);
-    logLine('✓ Carrier lookup data available','ok');
+    logLine('✓ ক্যারিয়ার ডেটা পাওয়া গেছে','ok');
   }else{
     grid.insertAdjacentHTML('beforeend',
       cell('Omkar Carrier API',`HTTP ${omkar.status||'err'} — ${omkar.data?.error||'key/limit'}`,'amber'));
-    logLine('! Omkar Carrier API '+(omkar.status||'failed'),'warn');
+    logLine('! Omkar Carrier API ব্যর্থ','warn');
   }
 
-  /* ---- Trust ring ---- */
+  /* ---- Ring ---- */
   const respondedSources=[omkar.ok,ip.ok,geo.ok,rev.ok,towers.ok].filter(Boolean).length;
   const trust=Math.round(respondedSources/5*100);
   const ring=document.getElementById('ringProg');
@@ -840,7 +839,7 @@ async function runLookup(){
     },18);
   },80);
 
-  /* ---- Truecaller grid ---- */
+  /* ---- Truecaller ---- */
   const tcGrid=document.getElementById('tcGrid');
   const tcStatus=document.getElementById('tcStatus');
   let tcHtml='';
@@ -848,53 +847,52 @@ async function runLookup(){
   if(tc.ok && tc.data && tc.data.data){
     const d=tc.data.data;
     const tags = Array.isArray(d.tags) && d.tags.length ? d.tags.join(', ') : '—';
-
-    tcStatus.innerHTML=pill('Provider data OK','ok');
+    tcStatus.innerHTML=pill('প্রোভাইডার ডেটা OK','ok');
     tcHtml=`
-      ${cell('📡 Carrier',d.carrier||'—','green')}
-      ${cell('🌍 Country',d.country||'—')}
-      ${cell('🚫 Spam Score',d.spam!=null?d.spam:'—','red')}
-      ${cell('🏷 Tags',tags)}
-      ${cell('Privacy','Personal identity and addresses are not collected','amber')}
+      ${cell('📡 ক্যারিয়ার',d.carrier||'—','green')}
+      ${cell('🌍 দেশ',d.country||'—')}
+      ${cell('🚫 স্প্যাম স্কোর',d.spam!=null?d.spam:'—','red')}
+      ${cell('🏷 ট্যাগ',tags)}
+      ${cell('প্রাইভেসি','ব্যক্তিগত পরিচয় ও ঠিকানা সংগ্রহ করা হয় না','amber')}
     `;
-    logLine('✓ Carrier metadata available','ok');
+    logLine('✓ ক্যারিয়ার মেটাডেটা পাওয়া গেছে','ok');
   } else if(tc.ok){
-    tcStatus.innerHTML=pill('No owner data','amber');
+    tcStatus.innerHTML=pill('মালিকের ডেটা নেই','amber');
     tcHtml=`
-      ${cell('Status','No carrier metadata returned','amber')}
-      ${cell('Privacy','Private identity, contact details, and home addresses are not displayed','amber')}
+      ${cell('স্ট্যাটাস','কোনো ক্যারিয়ার মেটাডেটা রিটার্ন হয়নি','amber')}
+      ${cell('প্রাইভেসি','ব্যক্তিগত পরিচয়, যোগাযোগের তথ্য ও বাসার ঠিকানা দেখানো হয় না','amber')}
     `;
-    logLine('! Provider returned no metadata','warn');
+    logLine('! প্রোভাইডার কোনো মেটাডেটা দেয়নি','warn');
   } else {
     const code=tc.status||'err';
     const optional=tc.data?.optional;
-    tcStatus.innerHTML=pill(optional?'Optional key':'TC '+code,optional?'amber':'bad');
+    tcStatus.innerHTML=pill(optional?'ঐচ্ছিক কী':'TC '+code,optional?'amber':'bad');
     tcHtml=`
-      ${cell('Status',optional?'Keyless mode — premium owner lookup unavailable':`HTTP ${code}`,'amber')}
-      ${cell('Note',optional?'No API key is required for the rest of the scan':'Verify RapidAPI key / quota / proxy','amber')}
+      ${cell('স্ট্যাটাস',optional?'কীলেস মোড — প্রিমিয়াম মালিক লুকআপ উপলব্ধ নয়':`HTTP ${code}`,'amber')}
+      ${cell('নোট',optional?'বাকি স্ক্যানের জন্য কোনো API কী লাগে না':'RapidAPI কী / কোটা / প্রক্সি যাচাই করুন','amber')}
     `;
-    logLine('! Truecaller API '+(code||'failed'),'err');
+    logLine('! Truecaller API ব্যর্থ','err');
   }
   tcGrid.innerHTML=tcHtml;
 
-  /* ---- IP grid ---- */
+  /* ---- IP ---- */
   const ipGrid=document.getElementById('ipGrid');
-  if(ip.ok&&ip.data&&ip.data.success!==false){
-    const d=ip.data;
+  if(ip.ok&&ip.data&&ip.data.data){
+    const d=ip.data.data;
     ipGrid.innerHTML=`
-      ${cell('Public IP',d.ip||'—','cyan')}
+      ${cell('পাবলিক IP',d.ip||'—','cyan')}
       ${cell('ISP',d.connection?.isp||d.connection?.org||'—','green')}
       ${cell('ASN',d.connection?.asn||'—')}
-      ${cell('City',d.city||'—')}
-      ${cell('Region',d.region||'—')}
-      ${cell('Country',(d.flag?.emoji||'')+' '+(d.country||'—'))}
+      ${cell('শহর',d.city||'—')}
+      ${cell('রিজিয়ন',d.region||'—')}
+      ${cell('দেশ',(d.flag?.emoji||'')+' '+(d.country||'—'))}
       ${cell('Lat, Lng',`${(d.latitude||0).toFixed(4)}, ${(d.longitude||0).toFixed(4)}`)}
-      ${cell('Timezone',d.timezone?.id||'—')}
+      ${cell('টাইমজোন',d.timezone?.id||'—')}
     `;
-    logLine('✓ Open-source IP OK','ok');
+    logLine('✓ পাবলিক IP ডেটা পাওয়া গেছে','ok');
   }else{
-    ipGrid.innerHTML=cell('Status','IP API unavailable','amber');
-    logLine('! IP API failed','warn');
+    ipGrid.innerHTML=cell('স্ট্যাটাস','IP API উপলব্ধ নয়','amber');
+    logLine('! IP API ব্যর্থ','warn');
   }
 
   /* ---- Tower ---- */
@@ -907,7 +905,7 @@ async function runLookup(){
   };
   document.getElementById('towerName').textContent=tower.name;
   document.getElementById('towerSub').textContent=
-    `${tower.zone} • ${tower.band}${tower.strength ? ' • Verified source' : ' • Source unavailable'}`;
+    `${tower.zone} • ${tower.band}${tower.strength ? ' • যাচাইকৃত সোর্স' : ' • সোর্স উপলব্ধ নয়'}`;
 
   const towerList=document.getElementById('towerList');
   if(towers.ok&&towers.data&&towers.data.elements&&towers.data.elements.length){
@@ -929,22 +927,22 @@ async function runLookup(){
         <span class="tdist">${el._distance.toFixed(2)} km</span>
       </div>`;
     }).join('');
-    logLine(`✓ Detected ${els.length} nearest towers (OSM)`,'ok');
+    logLine(`✓ ${els.length}টি নিকটতম টাওয়ার পাওয়া গেছে (OSM)`,'ok');
   }else{
     towerList.innerHTML=`<div class="tower-item">
-      <div class="tmain"><span class="tname">No tower mapping detected</span>
-      <span class="tsub">OpenStreetMap returned no communication tower data for this zone</span></div>
+      <div class="tmain"><span class="tname">কোনো টাওয়ার ম্যাপিং পাওয়া যায়নি</span>
+      <span class="tsub">এই এলাকার জন্য OpenStreetMap কোনো টাওয়ার ডেটা দেয়নি</span></div>
       <span class="tdist">N/A</span></div>`;
-    logLine('! OSM towers unavailable — no simulated data','warn');
+    logLine('! OSM টাওয়ার ডেটা নেই','warn');
   }
 
-  /* ---- Address grid + map ---- */
+  /* ---- Address + map ---- */
   const addrGrid=document.getElementById('addrGrid');
   addrGrid.innerHTML=`
-    ${cell('Thana',thana,'cyan')}
-    ${cell('District',district)}
-    ${cell('Approx. area',shortAddress)}
-    ${cell('Approx. coordinates',centerLat!==null?`${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`:'Not available')}
+    ${cell('থানা',thana,'cyan')}
+    ${cell('জেলা',district)}
+    ${cell('আনুমানিক এলাকা',shortAddress)}
+    ${cell('আনুমানিক কোঅর্ডিনেট',centerLat!==null?`${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`:'উপলব্ধ নয়')}
   `;
 
   const mapFrame=document.getElementById('mapFrame');
@@ -952,7 +950,7 @@ async function runLookup(){
   if(centerLat!==null&&centerLng!==null){
     mapBox.hidden=false;
     mapFrame.src=`https://www.openstreetmap.org/export/embed.html?bbox=${centerLng-0.02}%2C${centerLat-0.02}%2C${centerLng+0.02}%2C${centerLat+0.02}&layer=mapnik&marker=${centerLat}%2C${centerLng}`;
-    document.getElementById('mapBadge').textContent=`Approx. area • ${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`;
+    document.getElementById('mapBadge').textContent=`আনুমানিক এলাকা • ${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`;
   }else{
     mapBox.hidden=true;
   }
@@ -983,7 +981,7 @@ async function runLookup(){
   document.getElementById('result').classList.add('show');
   btn.disabled=false;btn.textContent='Scan Now';
   scanning=false;
-  showToast('✅ Scan complete');
+  showToast('✅ স্ক্যান সম্পন্ন');
 }
 
 /* haversine */
