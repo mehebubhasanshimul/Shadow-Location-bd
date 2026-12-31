@@ -1,10 +1,11 @@
 /* ============================================================
-   SHADOW LOCATION — Final Backend (Render-ready, raw passthrough)
+   SHADOW LOCATION — Final Backend (Render-ready)
    ============================================================ */
 
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 
 const CONFIG = {
   PORT: process.env.PORT || 3001,
@@ -429,10 +430,31 @@ app.get('/api/providers', (req, res) => {
 });
 
 /* ---------------- STATIC FRONTEND ---------------- */
-app.use(express.static(path.join(__dirname, 'public')));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'SHADOW LOCATION' }));
+const BLOCKED = new Set([
+  'server.js', 'package.json', 'package-lock.json',
+  '.gitignore', 'yarn.lock', 'README.md'
+]);
+
+app.use((req, res, next) => {
+  const p = req.path.replace(/^\//, '');
+  if (BLOCKED.has(p)) return res.status(404).end();
+  next();
+});
+
+app.use(express.static(__dirname));
+
+const indexPath = path.join(__dirname, 'index.html');
+if (fs.existsSync(indexPath)) {
+  app.get('/', (req, res) => res.sendFile(indexPath));
+} else {
+  app.get('/', (req, res) => res.status(500).send('index.html not found in repo root'));
+}
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', service: 'SHADOW LOCATION' });
+});
 
 app.listen(CONFIG.PORT, () => {
   console.log(`✅ SHADOW LOCATION backend running → http://localhost:${CONFIG.PORT}`);
+  console.log(`📁 serving index from: ${indexPath} (${fs.existsSync(indexPath) ? 'found' : 'MISSING'})`);
 });
