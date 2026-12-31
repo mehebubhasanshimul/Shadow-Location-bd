@@ -112,7 +112,6 @@ app.post('/api/truecaller', async (req, res) => {
     res.status(r.status).json({
       ok: r.ok,
       status: r.status,
-      raw: raw,
       data: normalizeTruecaller(raw)
     });
   } catch (e) {
@@ -126,25 +125,13 @@ function normalizeTruecaller(raw) {
   if (typeof d === 'string' || (d && d.error)) return null;
 
   const out = {
-    name: d.name || d.full_name || d.displayName || d.fullName || null,
     carrier: d.carrier || d.operator || d.network || null,
     country: d.country || d.countryCode || d.country_code || null,
     spam: d.spam || d.spamScore || d.spam_score || d.spamType || null,
-    tags: Array.isArray(d.tags) ? d.tags : (typeof d.tag === 'string' ? [d.tag] : []),
-    email: d.email || (Array.isArray(d.emails) ? d.emails[0] : null) || null,
-    phones: d.phones || (d.phone ? [{ number: d.phone }] : []),
-    addresses: d.addresses || d.address || d.location || [],
-    job: d.job || d.title || d.profession || null,
-    company: d.company || d.organization || null,
-    about: d.about || d.bio || d.description || null,
-    score: d.score || d.trustScore || d.trust_score || null,
-    photo: d.photo || d.avatar || d.image || d.image_url || null
+    tags: Array.isArray(d.tags) ? d.tags : (typeof d.tag === 'string' ? [d.tag] : [])
   };
 
-  const hasAny = out.name || out.carrier || out.country || out.email ||
-    out.job || out.company || out.about ||
-    (out.phones && out.phones.length) ||
-    (out.addresses && out.addresses.length);
+  const hasAny = out.carrier || out.country || out.spam || out.tags.length;
   return hasAny ? out : null;
 }
 

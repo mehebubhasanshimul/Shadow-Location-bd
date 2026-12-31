@@ -259,6 +259,64 @@
   .footer{text-align:center;color:#334155;font-size:.72rem;
     margin-top:28px;letter-spacing:1px;text-transform:uppercase}
   .footer span{color:var(--cyan)}
+  /* Console-inspired, high-contrast interface polish. */
+  :root{
+    --bg:#050a08;--card:rgba(8,18,14,.88);--border:rgba(42,255,153,.18);
+    --cyan:#65ffb3;--blue:#00d98b;--violet:#a2ff00;
+    --green:#65ffb3;--txt:#e2f5e9;--muted:#779184;
+    --shadow:0 14px 44px rgba(0,0,0,.48);
+  }
+  body{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+    background:radial-gradient(ellipse at 50% -20%,#123323 0,transparent 58%),var(--bg)}
+  #bgCanvas{opacity:.34}
+  .orb{opacity:.16}
+  .scanlines{opacity:.22}
+  .wrap{max-width:1080px;padding-top:34px}
+  header{padding:18px 0 24px;border-bottom:1px solid rgba(101,255,179,.12)}
+  .logo{letter-spacing:5px;text-shadow:0 0 25px rgba(0,217,139,.22)}
+  .tag{font-family:inherit;font-size:.72rem}
+  .card{border-color:rgba(101,255,179,.15);border-radius:14px;
+    background:linear-gradient(145deg,rgba(10,25,18,.94),rgba(6,13,11,.94));
+    box-shadow:0 14px 42px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.025)}
+  .card::before{background:linear-gradient(90deg,transparent,rgba(101,255,179,.045),transparent)}
+  .card::after{background:linear-gradient(90deg,transparent,rgba(101,255,179,.65),transparent)}
+  .card-title{font-family:inherit;font-size:.76rem;letter-spacing:1.3px}
+  .input-row{align-items:stretch}
+  input{font-family:inherit;background:rgba(2,8,5,.88);border-color:rgba(101,255,179,.22)}
+  button{font-family:inherit;background:linear-gradient(120deg,#087a50,#10a76b);
+    box-shadow:0 8px 28px rgba(0,217,139,.18)}
+  button:hover{box-shadow:0 12px 32px rgba(0,217,139,.28)}
+  .scan{background:rgba(1,8,5,.82);border-color:rgba(101,255,179,.26)}
+  .scan-bar span{background:linear-gradient(90deg,#00a86b,#65ffb3,#c6ff00)}
+  .item{border-radius:10px;background:rgba(2,10,6,.58);border-color:rgba(101,255,179,.12)}
+  .item:hover{border-color:rgba(101,255,179,.4);box-shadow:0 8px 24px rgba(0,217,139,.1)}
+  .loc-card{background:rgba(2,10,6,.7);border-color:rgba(101,255,179,.2)}
+  .loc-foot{border-left-color:var(--cyan);background:linear-gradient(90deg,rgba(101,255,179,.08),transparent)}
+  .map-box{border-color:rgba(101,255,179,.22)}
+  .map-badge{border-color:var(--border)}
+  .ring .prog{filter:drop-shadow(0 0 6px rgba(101,255,179,.55))}
+  .tower-item{background:rgba(2,10,6,.66);border-color:rgba(101,255,179,.12)}
+  .scan-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    margin-top:12px;color:var(--muted);font-size:.72rem}
+  .scan-tools .live{display:inline-flex;align-items:center;gap:8px}
+  .scan-tools .live::before{content:"";width:7px;height:7px;border-radius:50%;
+    background:var(--green);box-shadow:0 0 10px var(--green)}
+  .result-tools{display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px}
+  .result-tools button{padding:10px 15px;font-size:.72rem}
+  .result-tools .secondary{background:rgba(8,24,16,.9);border:1px solid var(--border);
+    color:var(--cyan);box-shadow:none}
+  .section-kicker{color:var(--muted);font-size:.72rem;margin-top:8px;line-height:1.6}
+  @media(max-width:560px){
+    .wrap{padding:18px 12px 48px}
+    .logo{font-size:1.45rem;letter-spacing:3px}
+    .card{padding:17px}
+    .scan-tools{align-items:flex-start;flex-direction:column}
+    .result-tools button{flex:1}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;
+      animation-iteration-count:1!important;transition-duration:.01ms!important}
+  }
 </style>
 </head>
 <body>
@@ -282,7 +340,7 @@
         <path d="M32 6v6M32 52v6M6 32h6M52 32h6" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
       <div class="logo glitch" data-text="SHADOW LOCATION">SHADOW LOCATION</div>
-      <div class="tag">Phone Intelligence <span>•</span> Network Zone <span>•</span> Open APIs</div>
+      <div class="tag">PUBLIC DATA CONSOLE <span>•</span> NETWORK ZONE <span>•</span> OPEN APIs</div>
     </div>
   </header>
 
@@ -291,10 +349,14 @@
     <div class="input-row">
       <div class="input-shell">
         <span class="ico">📱</span>
-        <input id="phoneInput" placeholder="01950178309 / +14082292600"
-               value="01950178309" inputmode="tel" autocomplete="off">
+        <input id="phoneInput" placeholder="Enter a phone number"
+               inputmode="tel" autocomplete="off">
       </div>
       <button id="btn" onclick="runLookup()">Scan Now</button>
+    </div>
+    <div class="scan-tools">
+      <span class="live">SYSTEM READY <span id="clock">--:--:-- UTC</span></span>
+      <span>PUBLIC DATA ONLY · NO LIVE PHONE TRACKING</span>
     </div>
     <div class="scan" id="scan">
       <div class="scan-line">
@@ -307,10 +369,14 @@
   </div>
 
   <div class="result" id="result">
+    <div class="result-tools">
+      <button class="secondary" type="button" onclick="copySummary()">Copy summary</button>
+      <button type="button" onclick="exportReport()">Export JSON</button>
+    </div>
 
     <div class="card">
       <div class="loc-card" id="locCard">
-        <div class="loc-title"><span class="pin">📍</span>Location Result<span class="pin">📍</span></div>
+        <div class="loc-title"><span class="pin">⌖</span>Approximate Public-Data Zone<span class="pill amber">NOT LIVE LOCATION</span></div>
         <div id="locLines"></div>
         <div class="loc-foot" id="locFoot">
           <div class="fname" id="locFootName">—</div>
@@ -334,8 +400,8 @@
           <div class="ring-val" id="ringVal">0%</div>
         </div>
         <div>
-          <div style="font-weight:800;font-size:.95rem">Trust Score</div>
-          <div style="color:var(--muted);font-size:.78rem">Based on number validity &amp; carrier data</div>
+          <div style="font-weight:800;font-size:.95rem">Data Coverage</div>
+          <div style="color:var(--muted);font-size:.78rem">Share of public data sources that responded</div>
         </div>
       </div>
     </div>
@@ -347,12 +413,12 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="dot"></span>Open-Source IP / Network Info</div>
+      <div class="card-title"><span class="dot"></span>This Browser's Public IP / Network Info</div>
       <div class="grid" id="ipGrid"></div>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span class="dot"></span>Active API Providers
+    <div class="card" id="providerCard">
+      <div class="card-title"><span class="dot"></span>API Providers · Configuration
         <span class="pill ok" id="providerStatus" style="margin-left:auto">Loading</span></div>
       <div class="grid" id="providerGrid"></div>
     </div>
@@ -379,7 +445,7 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span class="dot"></span>Home Address (Public Data)</div>
+      <div class="card-title"><span class="dot"></span>Approximate Area Map (Public Data)</div>
       <div class="grid" id="addrGrid"></div>
       <div class="map-box">
         <div class="map-badge" id="mapBadge">📍 Zone Marker</div>
@@ -387,9 +453,9 @@
         <div class="map-pin">📍</div>
       </div>
       <div class="warn">
-        ⚠️ This is a network-zone / registered-area estimate from public data
-        (OpenStreetMap / carrier API). Personal home address is not available
-        from public APIs.
+        ⚠️ A phone number cannot reveal a SIM owner's private home address or live location.
+        This map is only a broad, approximate area derived from public geocoding and
+        carrier-prefix data; it may represent an operator zone, not the SIM user's location.
       </div>
     </div>
   </div>
@@ -537,9 +603,10 @@ async function fetchProviders(){
       status.textContent='Unavailable';status.className='pill bad';return;
     }
     grid.innerHTML=response.providers.map(provider=>{
-      const type=provider.type==='keyless'?'No key required':'Optional key';
+      const type=provider.type==='keyless'?'Public / no key':'Optional key';
+      const status=provider.status==='active'?'Configured':'Key required';
       const cls=provider.status==='active'?'green':'amber';
-      return cell(provider.name,`${type} • ${provider.status}`,cls);
+      return cell(provider.name,`${type} • ${status}`,cls);
     }).join('');
     status.textContent=`${response.providers.length} providers`;
   }catch(e){
@@ -576,6 +643,40 @@ function logLine(text,type=''){
 
 /* ================= MAIN ================= */
 let scanning=false;
+let latestReport=null;
+
+function copySummary(){
+  if(!latestReport){showToast('Run a scan first');return;}
+  const coordinates=latestReport.coordinates
+    ? `${latestReport.coordinates.lat}, ${latestReport.coordinates.lng}`
+    : 'Not available';
+  const text=[
+    'SHADOW LOCATION — PUBLIC DATA SUMMARY',
+    `Number: ${latestReport.number}`,
+    `Operator: ${latestReport.operator}`,
+    `Approximate zone: ${latestReport.zone}`,
+    `Coordinates: ${coordinates}`,
+    `Data coverage: ${latestReport.dataCoverage}%`,
+    `Nearby mapped towers: ${latestReport.mappedTowers}`,
+    'This is public-data area estimation, not live phone tracking.'
+  ].join('\n');
+  navigator.clipboard.writeText(text).then(
+    ()=>showToast('Summary copied'),
+    ()=>showToast('Clipboard access unavailable')
+  );
+}
+
+function exportReport(){
+  if(!latestReport){showToast('Run a scan first');return;}
+  const blob=new Blob([JSON.stringify(latestReport,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=`shadow-location-${new Date().toISOString().slice(0,10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast('Local report downloaded');
+}
 
 async function runLookup(){
   if(scanning)return;
@@ -625,32 +726,36 @@ async function runLookup(){
     : null;
 
   // Geo query
-  let geoQuery = 'Dhaka, Bangladesh';
+  let geoQuery = '';
   if(omkarData){
     const loc = omkarData.location || omkarData.region || omkarData.country || '';
     if(loc) geoQuery = loc + (loc.toLowerCase().includes('bangladesh') ? '' : ', Bangladesh');
   }
   if(p.isBD && OPERATOR_HQ[p.operator]) geoQuery = OPERATOR_HQ[p.operator].area + ', Bangladesh';
-  else if(!p.isBD) geoQuery = 'United States';
 
-  const geo = await fetchGeo(geoQuery);
+  const geo = geoQuery ? await fetchGeo(geoQuery) : {ok:false,status:0,data:null};
 
   // Center lat/lng
-  let centerLat=23.8103, centerLng=90.4125;
+  let centerLat=null, centerLng=null;
   if(p.isBD && OPERATOR_HQ[p.operator]){
     const b=OPERATOR_HQ[p.operator];
     centerLat=b.lat;
     centerLng=b.lng;
   } else if(geo.ok && geo.data && geo.data.data){
-    centerLat=parseFloat(geo.data.data.lat);
-    centerLng=parseFloat(geo.data.data.lon);
+    const lat=parseFloat(geo.data.data.lat);
+    const lng=parseFloat(geo.data.data.lon);
+    if(Number.isFinite(lat)&&Number.isFinite(lng)){centerLat=lat;centerLng=lng;}
   }
 
   // Reverse geo for structured address
-  const rev = await fetchReverse(centerLat, centerLng);
+  const rev = centerLat!==null&&centerLng!==null
+    ? await fetchReverse(centerLat, centerLng)
+    : {ok:false,status:0,data:null};
 
   // Towers
-  const towers = await fetchTowers(centerLat, centerLng, 5000);
+  const towers = centerLat!==null&&centerLng!==null
+    ? await fetchTowers(centerLat, centerLng, 5000)
+    : {ok:false,status:0,data:null};
 
   clearInterval(stepTimer);
   await new Promise(r=>setTimeout(r,300));
@@ -661,17 +766,14 @@ async function runLookup(){
   const locFootDesc = document.getElementById('locFootDesc');
 
   let revAddr = rev.ok && rev.data && rev.data.data ? (rev.data.data.address || {}) : {};
-  let revDisplay = rev.ok && rev.data && rev.data.data ? (rev.data.data.display_name || '') : '';
-
-  // Extract thana / district / address from OSM reverse (or carrier)
+  // Keep geocoding output at broad area level; never display house-level details.
   let thana = revAddr.suburb || revAddr.neighbourhood || revAddr.village || revAddr.town ||
               omkarData?.location || omkarData?.region || 'N/A';
   let district = revAddr.city_district || revAddr.county || revAddr.city ||
                  revAddr.state_district || omkarData?.region || 'N/A';
-  let fullAddress = revDisplay || omkarData?.address ||
-                    omkarData?.location || `${thana}, ${district}`;
-  // Simplify address display: thana district, country
-  const country = revAddr.country || omkarData?.country || (p.isBD ? 'Bangladesh' : '—');
+  let fullAddress = [district, revAddr.country || omkarData?.country || (p.isBD?'Bangladesh':'')]
+    .filter(Boolean).join(', ');
+  // Keep the displayed location at broad locality/district level.
   let shortAddress = '';
   if(thana && thana!=='N/A') shortAddress += thana.toUpperCase() + ' ';
   if(district && district!=='N/A') shortAddress += district.toUpperCase() + ' ';
@@ -679,29 +781,23 @@ async function runLookup(){
   shortAddress = shortAddress.trim() || fullAddress;
 
   // Status / verified
-  const isActive = true;
-  const isVerified = !!(omkarData || (tc.ok && tc.data && tc.data.data));
-  const createDate = omkarData?.create_date || omkarData?.created || omkarData?.registered ||
-                     'N/A'; // Public API doesn't always expose this
-  const imei = omkarData?.imei || 'N/A';
+  const hasPublicLocationData = !!(geo.ok || rev.ok);
 
   // Map URL
-  const mapLink = `https://www.google.com/maps?q=${centerLat},${centerLng}`;
+  const mapLink = centerLat!==null ? `https://www.google.com/maps?q=${centerLat},${centerLng}` : '';
 
   locLinesEl.innerHTML = `
     ${locLine('📱','Number', p.national,'')}
-    ${locLine('✅','Status', isActive ? 'Active' : 'Inactive', isActive?'green':'red')}
-    ${locLine('✔','Verified', isVerified ? 'Yes' : 'No', isVerified?'green':'amber')}
-    ${locLine('📅','Create Date', createDate)}
-    ${locLine('🆔','IMEI', imei)}
+    ${locLine('✅','Format', 'Valid number format', 'green')}
+    ${locLine('✔','Public source', hasPublicLocationData ? 'Area data found' : 'No area data', hasPublicLocationData?'green':'amber')}
     ${locLine('🏠','Thana', thana)}
     ${locLine('🏙','District', district)}
-    ${locLine('🏠','Address', shortAddress)}
-    ${locLine('🗺','Map', `<a href="${mapLink}" target="_blank" rel="noopener">View Location</a>`)}
+    ${locLine('⌖','Approx. area', shortAddress)}
+    ${locLine('🗺','Map', mapLink?`<a href="${mapLink}" target="_blank" rel="noopener">View approximate area</a>`:'Unavailable')}
   `;
 
   locFootName.textContent = thana !== 'N/A' ? thana : (district !== 'N/A' ? district : 'Area');
-  locFootDesc.textContent = fullAddress || 'No detailed address from public data';
+  locFootDesc.textContent = fullAddress || 'No area-level public data was available for this number.';
 
   /* ---- Core grid ---- */
   const grid=document.getElementById('infoGrid');
@@ -712,16 +808,15 @@ async function runLookup(){
       p.isBD?'green':'amber')}
     ${cell('Country Code',p.countryCode.toUpperCase())}
     ${cell('Prefix',p.prefix+' ('+p.code+')')}
-    ${cell('Status','<span class="pill ok">Active</span>')}
+    ${cell('Format','<span class="pill ok">Valid</span>')}
   `;
   if(omkarData){
     grid.insertAdjacentHTML('beforeend',`
       ${cell('Carrier',omkarData.carrier||omkarData.operator||omkarData.network||'—','green')}
       ${cell('Carrier Country',omkarData.country||'—')}
-      ${cell('MCC-MNC',omkarData.mccmnc||omkarData.mcc||'—')}
-      ${cell('Location',omkarData.location||omkarData.region||'—','cyan')}
+      ${cell('Lookup source',omkar.data?.source||'Carrier lookup')}
     `);
-    logLine('✓ Omkar Carrier API OK','ok');
+    logLine('✓ Carrier lookup data available','ok');
   }else{
     grid.insertAdjacentHTML('beforeend',
       cell('Omkar Carrier API',`HTTP ${omkar.status||'err'} — ${omkar.data?.error||'key/limit'}`,'amber'));
@@ -729,7 +824,8 @@ async function runLookup(){
   }
 
   /* ---- Trust ring ---- */
-  const trust=omkarData ? 92 : (tc.ok && tc.data && tc.data.data ? 78 : 58);
+  const respondedSources=[omkar.ok,ip.ok,geo.ok,rev.ok,towers.ok].filter(Boolean).length;
+  const trust=Math.round(respondedSources/5*100);
   const ring=document.getElementById('ringProg');
   const circ=2*Math.PI*30;
   ring.style.strokeDasharray=circ;
@@ -749,41 +845,26 @@ async function runLookup(){
   const tcStatus=document.getElementById('tcStatus');
   let tcHtml='';
 
-  if(tc.ok && tc.data && tc.data.data && tc.data.data.name){
+  if(tc.ok && tc.data && tc.data.data){
     const d=tc.data.data;
-    const phones = Array.isArray(d.phones)
-      ? d.phones.map(x => x.number || x.phone || x).filter(Boolean).join(', ')
-      : (d.phone || p.national);
-    const addresses = Array.isArray(d.addresses)
-      ? d.addresses.map(a => typeof a==='string'?a:(a.address||a.formatted||JSON.stringify(a))).join(' • ')
-      : (d.addresses ? String(d.addresses) : '—');
     const tags = Array.isArray(d.tags) && d.tags.length ? d.tags.join(', ') : '—';
 
-    tcStatus.innerHTML=pill('Truecaller OK','ok');
+    tcStatus.innerHTML=pill('Provider data OK','ok');
     tcHtml=`
-      ${cell('👤 Name',d.name||'—','cyan')}
-      ${cell('📞 Phone',phones)}
       ${cell('📡 Carrier',d.carrier||'—','green')}
       ${cell('🌍 Country',d.country||'—')}
       ${cell('🚫 Spam Score',d.spam!=null?d.spam:'—','red')}
       ${cell('🏷 Tags',tags)}
-      ${cell('📧 Email',d.email||'—')}
-      ${cell('💼 Job',d.job||'—')}
-      ${cell('🏢 Company',d.company||'—')}
-      ${cell('📝 About',d.about||'—')}
-      ${cell('📍 Address',addresses)}
-      ${cell('⭐ Trust Score',d.score!=null?d.score:'—','amber')}
+      ${cell('Privacy','Personal identity and addresses are not collected','amber')}
     `;
-    logLine('✓ Truecaller owner info OK','ok');
-  } else if(tc.ok && tc.data && tc.data.raw){
+    logLine('✓ Carrier metadata available','ok');
+  } else if(tc.ok){
     tcStatus.innerHTML=pill('No owner data','amber');
-    const errMsg=tc.data.raw.message||tc.data.raw.error||'Number not registered on Truecaller';
     tcHtml=`
-      ${cell('Status','Truecaller returned no owner data','amber')}
-      ${cell('Reason',errMsg)}
-      ${cell('Note','Number may be unregistered, private, or not indexed','amber')}
+      ${cell('Status','No carrier metadata returned','amber')}
+      ${cell('Privacy','Private identity, contact details, and home addresses are not displayed','amber')}
     `;
-    logLine('! Truecaller: no owner data','warn');
+    logLine('! Provider returned no metadata','warn');
   } else {
     const code=tc.status||'err';
     const optional=tc.data?.optional;
@@ -862,14 +943,41 @@ async function runLookup(){
   addrGrid.innerHTML=`
     ${cell('Thana',thana,'cyan')}
     ${cell('District',district)}
-    ${cell('Address',shortAddress)}
-    ${cell('Lat, Lng',`${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`)}
+    ${cell('Approx. area',shortAddress)}
+    ${cell('Approx. coordinates',centerLat!==null?`${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`:'Not available')}
   `;
 
   const mapFrame=document.getElementById('mapFrame');
-  mapFrame.src=`https://www.openstreetmap.org/export/embed.html?bbox=${centerLng-0.02}%2C${centerLat-0.02}%2C${centerLng+0.02}%2C${centerLat+0.02}&layer=mapnik&marker=${centerLat}%2C${centerLng}`;
-  document.getElementById('mapBadge').textContent=
-    `📍 ${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`;
+  const mapBox=mapFrame.closest('.map-box');
+  if(centerLat!==null&&centerLng!==null){
+    mapBox.hidden=false;
+    mapFrame.src=`https://www.openstreetmap.org/export/embed.html?bbox=${centerLng-0.02}%2C${centerLat-0.02}%2C${centerLng+0.02}%2C${centerLat+0.02}&layer=mapnik&marker=${centerLat}%2C${centerLng}`;
+    document.getElementById('mapBadge').textContent=`Approx. area • ${centerLat.toFixed(4)}, ${centerLng.toFixed(4)}`;
+  }else{
+    mapBox.hidden=true;
+  }
+
+  latestReport={
+    generatedAt:new Date().toISOString(),
+    number:`••••••${p.national.slice(-4)}`,
+    operator:p.operator,
+    zone:district!=='N/A'?district:'No public area data',
+    coordinates:centerLat!==null
+      ? {lat:Number(centerLat.toFixed(5)),lng:Number(centerLng.toFixed(5))}
+      : null,
+    coordinateBasis:centerLat===null?'No public coordinates available':
+      (p.isBD?'Operator-prefix area estimate':'Public geocoding result'),
+    dataCoverage:trust,
+    mappedTowers:towers.ok&&Array.isArray(towers.data?.elements)?towers.data.elements.length:0,
+    sources:{
+      carrier:omkar.ok?'available':'unavailable',
+      ipGeolocation:ip.ok?'available':'unavailable',
+      geocoding:geo.ok?'available':'unavailable',
+      reverseGeocoding:rev.ok?'available':'unavailable',
+      towerMapping:towers.ok?'available':'unavailable'
+    },
+    note:'Approximate public-data zone only; this report does not represent live phone tracking.'
+  };
 
   scanBox.classList.remove('active');
   document.getElementById('result').classList.add('show');
@@ -893,6 +1001,12 @@ document.getElementById('phoneInput').addEventListener('keydown',e=>{
   if(e.key==='Enter')runLookup();
 });
 fetchProviders();
+function updateClock(){
+  document.getElementById('clock').textContent=
+    new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())+' UTC';
+}
+updateClock();
+setInterval(updateClock,1000);
 </script>
 </body>
 </html>
