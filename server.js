@@ -1,5 +1,5 @@
 /* ============================================================
-   SHADOW LOCATION — Final Backend (Render-ready, patched)
+   SHADOW LOCATION — Final Backend (Render-ready, raw passthrough)
    ============================================================ */
 
 const express = require('express');
@@ -79,11 +79,17 @@ app.get('/api/carrier', async (req, res) => {
   else if (digits.startsWith('01') && digits.length === 11) prefix = digits.slice(0, 3);
 
   if (prefix && BD_CARRIER_PREFIXES[prefix]) {
+    const local = {
+      carrier: BD_CARRIER_PREFIXES[prefix],
+      prefix,
+      country: 'Bangladesh'
+    };
     return res.json({
       ok: true,
       status: 200,
       source: 'Local Bangladesh prefix database',
-      data: { carrier: BD_CARRIER_PREFIXES[prefix], prefix, country: 'Bangladesh' }
+      raw: local,
+      data: local
     });
   }
 
@@ -105,7 +111,12 @@ app.get('/api/carrier', async (req, res) => {
       const data = await r.json().catch(() => ({}));
       return { status: r.status, ok: r.ok, data };
     });
-    res.status(out.status).json({ ok: out.ok, status: out.status, data: out.data });
+    res.status(out.status).json({
+      ok: out.ok,
+      status: out.status,
+      raw: out.data,
+      data: out.data
+    });
   } catch (e) {
     res.status(502).json({ error: e.message });
   }
@@ -158,9 +169,11 @@ app.post('/api/truecaller', async (req, res) => {
       const raw = await r.json().catch(() => ({}));
       return { status: r.status, ok: r.ok, raw };
     });
+
     res.status(out.status).json({
       ok: out.ok,
       status: out.status,
+      raw: out.raw,
       data: normalizeTruecaller(out.raw)
     });
   } catch (e) {
@@ -177,10 +190,16 @@ function normalizeTruecaller(raw) {
     carrier: d.carrier || d.operator || d.network || null,
     country: d.country || d.countryCode || d.country_code || null,
     spam: d.spam || d.spamScore || d.spam_score || d.spamType || null,
-    tags: Array.isArray(d.tags) ? d.tags : (typeof d.tag === 'string' ? [d.tag] : [])
+    tags: Array.isArray(d.tags) ? d.tags : (typeof d.tag === 'string' ? [d.tag] : []),
+    name: d.name || d.displayName || d.display_name || null,
+    address: d.address || d.addresses || d.location || null,
+    email: d.email || d.emails || null,
+    score: (d.score !== undefined && d.score !== null) ? d.score
+         : (d.rating !== undefined && d.rating !== null) ? d.rating : null
   };
 
-  const hasAny = out.carrier || out.country || out.spam || out.tags.length;
+  const hasAny = out.carrier || out.country || out.spam || out.tags.length ||
+                 out.name || out.address || out.email || out.score !== null;
   return hasAny ? out : null;
 }
 
@@ -208,6 +227,7 @@ app.get('/api/geo', async (req, res) => {
           return res.json({
             ok: true,
             source: 'Photon / OpenStreetMap',
+            raw: feature,
             data: {
               lat: String(feature.geometry.coordinates[1]),
               lon: String(feature.geometry.coordinates[0]),
@@ -221,7 +241,12 @@ app.get('/api/geo', async (req, res) => {
           });
         }
       } else if (payload[0]) {
-        return res.json({ ok: true, source: 'Nominatim / OpenStreetMap', data: payload[0] });
+        return res.json({
+          ok: true,
+          source: 'Nominatim / OpenStreetMap',
+          raw: payload[0],
+          data: payload[0]
+        });
       }
     } catch (_) {}
   }
@@ -250,6 +275,7 @@ app.get('/api/reverse', async (req, res) => {
         return res.json({
           ok: true,
           source: 'BigDataCloud',
+          raw: data,
           data: {
             display_name: [
               data.locality, data.city, data.principalSubdivision, data.countryName
@@ -264,7 +290,12 @@ app.get('/api/reverse', async (req, res) => {
           }
         });
       }
-      return res.json({ ok: true, source: 'Nominatim / OpenStreetMap', data });
+      return res.json({
+        ok: true,
+        source: 'Nominatim / OpenStreetMap',
+        raw: data,
+        data: data
+      });
     } catch (_) {}
   }
   return res.status(502).json({ ok: false, error: 'Reverse geocoding services are unavailable' });
@@ -290,39 +321,35 @@ app.get('/api/ip', async (req, res) => {
     try {
       const r = await fetchWithTimeout(endpoint, {}, 6000);
       if (!r.ok) continue;
-      let data = await r.json();
+      const raw = await r.json();
 
+      let normalized = raw;
       if (endpoint.includes('ipapi.co')) {
-        data = {
-          success: !data.error,
-          ip: data.ip,
-          city: data.city,
-          region: data.region,
-          country: data.country_name,
-          country_code: data.country_code,
-          latitude: data.latitude,
-          longitude: data.longitude,
-          timezone: { id: data.timezone },
-          connection: { isp: data.org, org: data.org, asn: data.asn },
-          flag: { emoji: '' }
+        normalized = {
+          success: !raw.error,
+          ip: raw.ip, city: raw.city, region: raw.region,
+          country: raw.country_name, country_code: raw.country_code,
+          latitude: raw.latitude, longitude: raw.longitude,
+          timezone: { id: raw.timezone },
+          connection: { isp: raw.org, org: raw.org, asn: raw.asn }
         };
       } else if (endpoint.includes('freeipapi')) {
-        data = {
+        normalized = {
           success: true,
-          ip: data.ipAddress,
-          city: data.cityName,
-          region: data.regionName,
-          country: data.countryName,
-          country_code: data.countryCode,
-          latitude: data.latitude,
-          longitude: data.longitude,
-          timezone: { id: data.timeZone },
-          connection: {},
-          flag: { emoji: '' }
+          ip: raw.ipAddress, city: raw.cityName, region: raw.regionName,
+          country: raw.countryName, country_code: raw.countryCode,
+          latitude: raw.latitude, longitude: raw.longitude,
+          timezone: { id: raw.timeZone }, connection: {}
         };
       }
 
-      return res.json({ ok: true, source: endpoint, clientIp: clientIp || 'server', data });
+      return res.json({
+        ok: true,
+        source: endpoint,
+        clientIp: clientIp || 'server',
+        raw,
+        data: normalized
+      });
     } catch (_) {}
   }
   return res.status(502).json({ ok: false, error: 'IP geolocation services are unavailable' });
@@ -373,7 +400,12 @@ app.get('/api/towers', async (req, res) => {
       }, 14000);
       if (!r.ok) continue;
       const data = await r.json();
-      return res.json({ ok: true, data, source: 'OpenStreetMap Overpass API' });
+      return res.json({
+        ok: true,
+        data,
+        raw: data,
+        source: 'OpenStreetMap Overpass API'
+      });
     } catch (_) {}
   }
   return res.status(502).json({ ok: false, error: 'OpenStreetMap tower services are unavailable' });
