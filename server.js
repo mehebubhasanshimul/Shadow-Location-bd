@@ -9,22 +9,28 @@ const path = require('path');
 
 const CONFIG = {
   PORT: process.env.PORT || 3001,
-
-  OMKAR_KEY : 'ok_13784732ae7b2884a8b4d5cfe6de56eb',
-  OMKAR_URL : 'https://carrier-lookup-api.omkar.cloud/lookup',
-
-  RAPIDAPI_KEY : '0ccf07647fmsh61934dfd86ea9b0p131837jsnfed130624f70',
-  RAPIDAPI_HOST: 'truecaller-api11.p.rapidapi.com'
+  OMKAR_KEY: process.env.OMKAR_API_KEY,
+  OMKAR_URL: process.env.OMKAR_URL || 'https://carrier-lookup-api.omkar.cloud/lookup',
+  RAPIDAPI_KEY: process.env.RAPIDAPI_KEY,
+  RAPIDAPI_HOST: process.env.RAPIDAPI_HOST || 'truecaller-api11.p.rapidapi.com'
 };
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.disable('x-powered-by');
+
+function requireConfiguredKey(res, key, name) {
+  if (key) return true;
+  res.status(503).json({ ok: false, error: `${name} is not configured` });
+  return false;
+}
 
 /* ---------------- 1. OMKAR CARRIER LOOKUP ---------------- */
 app.get('/api/carrier', async (req, res) => {
   const phone = req.query.phone;
   if (!phone) return res.status(400).json({ error: 'phone required' });
+  if (!requireConfiguredKey(res, CONFIG.OMKAR_KEY, 'OMKAR_API_KEY')) return;
 
   try {
     const url = `${CONFIG.OMKAR_URL}?phone=${encodeURIComponent(phone)}`;
@@ -43,6 +49,7 @@ app.get('/api/carrier', async (req, res) => {
 app.post('/api/truecaller', async (req, res) => {
   let { phone, countryCode = 'bd' } = req.body;
   if (!phone) return res.status(400).json({ error: 'phone required' });
+  if (!requireConfiguredKey(res, CONFIG.RAPIDAPI_KEY, 'RAPIDAPI_KEY')) return;
 
   let digits = String(phone).replace(/\D/g, '');
   if (countryCode === 'bd') {
@@ -160,27 +167,46 @@ app.get('/api/ip', async (req, res) => {
 app.get('/api/towers', async (req, res) => {
   const { lat, lng, radius = 5000 } = req.query;
   if (!lat || !lng) return res.status(400).json({ error: 'lat & lng required' });
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  const scanRadius = Math.min(Math.max(Number(radius) || 5000, 500), 20000);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    return res.status(400).json({ error: 'invalid coordinates' });
+  }
   const q = `
     [out:json][timeout:15];
     (
-      node["man_made"="mast"](around:${radius},${lat},${lng});
-      node["tower:type"="communication"](around:${radius},${lat},${lng});
-      way["man_made"="tower"](around:${radius},${lat},${lng});
+      node["man_made"="mast"](around:${scanRadius},${latitude},${longitude});
+      node["tower:type"="communication"](around:${scanRadius},${latitude},${longitude});
+      way["man_made"="tower"](around:${scanRadius},${latitude},${longitude});
+      relation["man_made"="mast"](around:${scanRadius},${latitude},${longitude});
+      relation["tower:type"="communication"](around:${scanRadius},${latitude},${longitude});
     );
-    out center 20;
+    out tags center 30;
   `;
-  try {
-    const r = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      body: 'data=' + encodeURIComponent(q),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      timeout: 16000
-    });
-    const data = await r.json();
-    res.json({ ok: true, data });
-  } catch (e) {
-    res.status(502).json({ error: e.message });
+  const endpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.nchc.org.tw/api/interpreter'
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        body: 'data=' + encodeURIComponent(q),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeout: 16000
+      });
+      if (!r.ok) continue;
+      const data = await r.json();
+      return res.json({ ok: true, data, source: 'OpenStreetMap Overpass API' });
+    } catch (_) {
+      // Try the next public Overpass mirror.
+    }
   }
+  return res.status(502).json({ ok: false, error: 'OpenStreetMap tower services are unavailable' });
 });
 
 /* ---------------- STATIC FRONTEND ---------------- */

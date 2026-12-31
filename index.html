@@ -511,26 +511,13 @@ async function fetchReverse(lat,lng){
 }
 async function fetchIP(){
   try{
-    const r=await fetch('https://ipwho.is/');
+    const r=await fetch(`${API_BASE}/api/ip`);
     return{ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))};
   }catch(e){return{ok:false,status:0,error:e.message};}
 }
 async function fetchTowers(lat,lng,radius=5000){
-  const q=`
-    [out:json][timeout:15];
-    (
-      node["man_made"="mast"](around:${radius},${lat},${lng});
-      node["tower:type"="communication"](around:${radius},${lat},${lng});
-      way["man_made"="tower"](around:${radius},${lat},${lng});
-    );
-    out center 15;
-  `;
   try{
-    const r=await fetch('https://overpass-api.de/api/interpreter',{
-      method:'POST',
-      body:'data='+encodeURIComponent(q),
-      headers:{'Content-Type':'application/x-www-form-urlencoded'}
-    });
+    const r=await fetch(`${API_BASE}/api/towers?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&radius=${radius}`);
     return{ok:r.ok,status:r.status,data:await r.json().catch(()=>({}))};
   }catch(e){return{ok:false,status:0,error:e.message};}
 }
@@ -624,8 +611,8 @@ async function runLookup(){
   let centerLat=23.8103, centerLng=90.4125;
   if(p.isBD && OPERATOR_HQ[p.operator]){
     const b=OPERATOR_HQ[p.operator];
-    centerLat=b.lat+(Math.random()-.5)*.015;
-    centerLng=b.lng+(Math.random()-.5)*.015;
+    centerLat=b.lat;
+    centerLng=b.lng;
   } else if(geo.ok && geo.data && geo.data.data){
     centerLat=parseFloat(geo.data.data.lat);
     centerLng=parseFloat(geo.data.data.lon);
@@ -714,7 +701,7 @@ async function runLookup(){
   }
 
   /* ---- Trust ring ---- */
-  const trust=Math.floor(75+Math.random()*22);
+  const trust=omkarData ? 92 : (tc.ok && tc.data && tc.data.data ? 78 : 58);
   const ring=document.getElementById('ringProg');
   const circ=2*Math.PI*30;
   ring.style.strokeDasharray=circ;
@@ -802,23 +789,26 @@ async function runLookup(){
 
   /* ---- Tower ---- */
   let tower={
-    name:`${omkarData?.carrier||p.operator} ${Math.random()>.5?'4G':'5G'} Tower #${Math.floor(1000+Math.random()*9000)}`,
+    name:`${omkarData?.carrier||p.operator} Network Zone`,
     zone:thana!=='N/A'?`${thana}, ${district}`:(OPERATOR_HQ[p.operator]?.area||'International Zone'),
     lat:centerLat, lng:centerLng,
-    band:['900 MHz','1800 MHz','2100 MHz','2600 MHz'][Math.floor(Math.random()*4)],
-    strength:Math.floor(75+Math.random()*23)
+    band:'OpenStreetMap detected',
+    strength:towers.ok&&towers.data?.elements?.length ? 100 : 0
   };
   document.getElementById('towerName').textContent=tower.name;
   document.getElementById('towerSub').textContent=
-    `${tower.zone} • ${tower.band} • Signal ${tower.strength}%`;
+    `${tower.zone} • ${tower.band}${tower.strength ? ' • Verified source' : ' • Source unavailable'}`;
 
   const towerList=document.getElementById('towerList');
   if(towers.ok&&towers.data&&towers.data.elements&&towers.data.elements.length){
-    const els=towers.data.elements.slice(0,8);
+    const els=towers.data.elements.map(el=>{
+      const tLat=el.lat||el.center?.lat||centerLat;
+      const tLng=el.lon||el.center?.lon||centerLng;
+      return {...el, _distance:haversine(centerLat,centerLng,tLat,tLng)};
+    }).sort((a,b)=>a._distance-b._distance).slice(0,8);
     towerList.innerHTML=els.map(el=>{
       const tLat=el.lat||el.center?.lat||centerLat;
       const tLng=el.lon||el.center?.lon||centerLng;
-      const dist=haversine(centerLat,centerLng,tLat,tLng);
       const name=el.tags?.name||el.tags?.['tower:type']||'Communication Tower';
       const op=el.tags?.operator||el.tags?.network||'—';
       return `<div class="tower-item">
@@ -826,23 +816,16 @@ async function runLookup(){
           <span class="tname">${name}</span>
           <span class="tsub">${op}</span>
         </div>
-        <span class="tdist">${dist.toFixed(2)} km</span>
+        <span class="tdist">${el._distance.toFixed(2)} km</span>
       </div>`;
     }).join('');
-    logLine(`✓ Found ${els.length} real towers (OSM)`,'ok');
+    logLine(`✓ Detected ${els.length} nearest towers (OSM)`,'ok');
   }else{
-    let sim='';
-    for(let i=0;i<5;i++){
-      const d=(Math.random()*4+0.3).toFixed(2);
-      sim+=`<div class="tower-item">
-        <div class="tmain">
-          <span class="tname">${p.operator} Tower #${Math.floor(1000+Math.random()*9000)}</span>
-          <span class="tsub">Simulated</span>
-        </div>
-        <span class="tdist">${d} km</span></div>`;
-    }
-    towerList.innerHTML=sim;
-    logLine('! OSM towers unavailable — simulated','warn');
+    towerList.innerHTML=`<div class="tower-item">
+      <div class="tmain"><span class="tname">No tower mapping detected</span>
+      <span class="tsub">OpenStreetMap returned no communication tower data for this zone</span></div>
+      <span class="tdist">N/A</span></div>`;
+    logLine('! OSM towers unavailable — no simulated data','warn');
   }
 
   /* ---- Address grid + map ---- */
